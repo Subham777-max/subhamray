@@ -1,306 +1,348 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
-import { PaperPlaneTilt, GithubLogo, LinkedinLogo, EnvelopeSimple, CheckCircle, MapPin } from '@phosphor-icons/react';
+import { useRef, useState } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useReducedMotion,
+} from 'motion/react';
+import {
+  PaperPlaneTilt,
+  GithubLogo,
+  LinkedinLogo,
+  EnvelopeSimple,
+  CheckCircle,
+  MapPin,
+  Copy,
+  Check,
+  ArrowUpRight,
+} from '@phosphor-icons/react';
+import MagneticButton from './MagneticButton';
 
-const SOCIALS = [
+const SOCIAL_LINKS = [
   {
     Icon: GithubLogo,
     href: 'https://github.com/Subham777-max',
     label: 'GitHub',
-    handle: 'Subham777-max',
-    color: '#f5f5f0',
+    handle: 'github.com/Subham777-max',
   },
   {
     Icon: LinkedinLogo,
     href: 'https://www.linkedin.com/in/subham-ray-174bb9328/',
     label: 'LinkedIn',
-    handle: 'subham-ray-174bb9328',
-    color: '#0ea5e9',
-  },
-  {
-    Icon: EnvelopeSimple,
-    href: 'mailto:subhamray865@gmail.com',
-    label: 'Email',
-    handle: 'subhamray865@gmail.com',
-    color: '#e8a020',
+    handle: 'linkedin.com/in/subham-ray-174bb9328',
   },
 ];
 
 export default function Contact() {
-  const [form, setForm]     = useState({ name: '', email: '', subject: '', message: '' });
+  const sectionRef = useRef(null);
+  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState('idle');
+  const [copied, setCopied] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'start 35%'],
+  });
+  const riseY = useTransform(scrollYProgress, [0, 1], [32, 0]);
 
   const validate = () => {
-    const e = {};
-    if (!form.name.trim()) e.name = 'Name is required';
-    if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) e.email = 'Valid email is required';
-    if (!form.subject.trim()) e.subject = 'Subject is required';
-    if (!form.message.trim() || form.message.length < 20) e.message = 'Minimum 20 characters';
-    return e;
+    const nextErrors = {};
+    if (!form.name.trim()) nextErrors.name = 'Name is required.';
+    if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) {
+      nextErrors.email = 'Valid email address is required.';
+    }
+    if (!form.subject.trim()) nextErrors.subject = 'Subject is required.';
+    if (!form.message.trim() || form.message.trim().length < 20) {
+      nextErrors.message = 'Please include at least 20 characters.';
+    }
+    return nextErrors;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const errs = validate();
-    if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
     setErrors({});
     setStatus('sending');
-    
+
     try {
       const payload = {
         name: form.name,
         email: form.email,
         _subject: form.subject,
-        message: form.message
+        message: form.message,
       };
 
       const response = await fetch('https://formspree.io/f/xzdnrzja', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
-      
-      if (response.ok) {
-        setStatus('sent');
-      } else {
-        setStatus('error');
-      }
-    } catch (error) {
+
+      setStatus(response.ok ? 'sent' : 'error');
+    } catch {
       setStatus('error');
     }
   };
 
-  const handleChange = field => e => {
-    setForm(f => ({ ...f, [field]: e.target.value }));
-    if (errors[field]) setErrors(err => ({ ...err, [field]: undefined }));
+  const handleChange = (field) => (event) => {
+    setForm((prev) => ({ ...prev, [field]: event.target.value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText('subhamray865@gmail.com');
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      window.location.href = 'mailto:subhamray865@gmail.com';
+    }
   };
 
   return (
-    <section id="contact" className="section-pad">
-      <div className="container-max">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          style={{ marginBottom: '3rem', textAlign: 'center' }}
-        >
-          <h2 className="section-heading" style={{ marginBottom: '0.75rem' }}>Get In Touch</h2>
-          <p className="section-sub" style={{ margin: '0 auto' }}>
-            Open to internships, junior developer roles, and interesting collaborations.
-          </p>
-        </motion.div>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1.6fr',
-          gap: '2.5rem',
-          alignItems: 'start',
-        }} className="contact-grid">
-
-          {/* ── Left column ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
-          >
-            {/* Availability card */}
-            <div style={{
-              background: 'var(--bg-card)',
-              border: '1px solid rgba(34,197,94,0.2)',
-              borderRadius: '14px',
-              padding: '1.5rem',
-              position: 'relative',
-              overflow: 'hidden',
-            }}>
-              <div style={{
-                position: 'absolute', top: 0, left: 0, right: 0, height: '2px',
-                background: 'linear-gradient(90deg, rgba(34,197,94,0.6), transparent)',
-              }} />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <div style={{
-                  width: '8px', height: '8px', borderRadius: '50%',
-                  background: '#22c55e',
-                  boxShadow: '0 0 8px rgba(34,197,94,0.7)',
-                  animation: 'pulse-g 2s ease-in-out infinite',
-                }} />
-                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                  Open to opportunities
-                </span>
-              </div>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '0.75rem' }}>
-                Looking for internships, junior developer roles, and freelance projects.
-                Typically respond within 24 hours.
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="border-b border-[#FAF9F5]/[0.08] bg-[#1C1B19] py-20 lg:py-28"
+    >
+      <motion.div
+        style={reduceMotion ? undefined : { y: riseY }}
+        className="mx-auto max-w-[1380px] px-6"
+      >
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* Left Column */}
+          <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+            <div>
+              <h2 className="font-display mb-4 text-3xl font-bold tracking-[-0.035em] text-[#FAF9F5] sm:text-5xl lg:leading-[1.05]">
+                Let&apos;s build something{' '}
+                <span className="text-[#D97757]">unforgettable.</span>
+              </h2>
+              <p className="max-w-[42ch] text-base leading-relaxed text-[#B0AEA5]">
+                Available for full-stack engineering roles, AI system builds, and
+                technical collaborations. Typical response within 24 hours.
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                <MapPin size={12} /> West Bengal, India
-              </div>
             </div>
 
-            {/* Social links */}
-            {SOCIALS.map(({ Icon, href, label, handle, color }) => (
-              <a
-                key={label}
-                href={href}
-                target={href.startsWith('http') ? '_blank' : undefined}
-                rel="noreferrer"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.875rem',
-                  padding: '1rem 1.25rem',
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '12px',
-                  textDecoration: 'none',
-                  transition: 'border-color 0.25s ease, background 0.25s ease',
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = `${color}40`;
-                  e.currentTarget.style.background = 'var(--bg-card-hover)';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = 'var(--border)';
-                  e.currentTarget.style.background = 'var(--bg-card)';
-                }}
-              >
-                <div style={{
-                  width: '36px', height: '36px',
-                  borderRadius: '9px',
-                  background: `${color}12`,
-                  border: `1px solid ${color}20`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  <Icon size={18} color={color} />
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: '0.1rem' }}>
-                    {label}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', fontWeight: 500 }}>
-                    {handle}
-                  </div>
-                </div>
-              </a>
-            ))}
-          </motion.div>
+            <div className="space-y-3 border-t border-[#FAF9F5]/10 pt-6">
+              <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[#FAF9F5]/14 bg-[#141413] px-4 py-3.5">
+                <a
+                  href="mailto:subhamray865@gmail.com"
+                  className="flex min-w-0 items-center gap-3 text-sm font-medium text-[#FAF9F5] no-underline hover:text-[#D97757]"
+                >
+                  <EnvelopeSimple size={18} className="shrink-0 text-[#D97757]" />
+                  <span className="truncate">subhamray865@gmail.com</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  aria-label="Copy email address"
+                  className="inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-[6px] border border-[#FAF9F5]/14 bg-[#1C1B19] px-3 py-1.5 font-mono text-xs text-[#B0AEA5] transition-colors hover:border-[#D97757] hover:text-[#FAF9F5] cursor-pointer"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {copied ? (
+                      <motion.span
+                        key="copied"
+                        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                        className="inline-flex items-center gap-1 text-[#D97757]"
+                      >
+                        <Check size={13} weight="bold" />
+                        <span>Copied</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="copy"
+                        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <Copy size={13} />
+                        <span>Copy</span>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </button>
+              </div>
 
-          {/* ── Right: Form ── */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-          >
+              {SOCIAL_LINKS.map(({ Icon, href, label, handle }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-[6px] border border-[#FAF9F5]/10 bg-[#141413] px-4 py-3.5 text-sm text-[#FAF9F5] no-underline transition-colors hover:border-[#D97757]/55"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Icon size={18} className="shrink-0 text-[#B0AEA5]" />
+                    <span className="truncate font-mono text-xs text-[#B0AEA5]">
+                      {handle}
+                    </span>
+                  </div>
+                  <ArrowUpRight size={15} className="shrink-0 text-[#D97757]" />
+                </a>
+              ))}
+
+              <div className="flex items-center gap-2.5 px-1 pt-2 font-mono text-xs text-[#87857D]">
+                <MapPin size={14} className="shrink-0 text-[#D97757]" />
+                <span>West Bengal, India · Remote ready</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Accessible Formspree Form */}
+          <div className="lg:col-span-7">
             {status === 'sent' ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid rgba(34,197,94,0.2)',
-                  borderRadius: '16px',
-                  padding: '3rem 2rem',
-                  display: 'flex', flexDirection: 'column',
-                  alignItems: 'center', justifyContent: 'center',
-                  gap: '1rem', textAlign: 'center', minHeight: '420px',
-                }}
-              >
-                <CheckCircle size={52} color="var(--accent)" weight="fill" />
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>Message sent!</h3>
-                <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', maxWidth: '28ch' }}>
-                  Thanks for reaching out. I'll get back to you within 24 hours.
+              <div className="flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-[12px] border border-[#FAF9F5]/14 bg-[#141413] p-8 text-center">
+                <CheckCircle size={44} weight="fill" className="text-[#D97757]" />
+                <h3 className="font-display text-2xl font-bold text-[#FAF9F5]">
+                  Message received
+                </h3>
+                <p className="max-w-[34ch] text-sm leading-relaxed text-[#B0AEA5]">
+                  Thanks for reaching out. I will review your message and respond within
+                  24 hours.
                 </p>
                 <button
-                  onClick={() => { setStatus('idle'); setForm({ name: '', email: '', subject: '', message: '' }); }}
-                  className="btn-ghost"
-                  style={{ marginTop: '0.5rem' }}
+                  type="button"
+                  onClick={() => {
+                    setStatus('idle');
+                    setForm({ name: '', email: '', subject: '', message: '' });
+                  }}
+                  className="btn-secondary mt-2"
                 >
-                  Send another
+                  Send another message
                 </button>
-              </motion.div>
+              </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate>
-                <div style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '16px',
-                  padding: '1.75rem',
-                  display: 'flex', flexDirection: 'column', gap: '1.25rem',
-                }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }} className="form-row">
-                    <div>
-                      <label htmlFor="cnt-name" className="form-label">Name</label>
-                      <input id="cnt-name" type="text" className="form-input" placeholder="Your name" value={form.name} onChange={handleChange('name')} autoComplete="name" />
-                      {errors.name && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '0.3rem' }}>{errors.name}</p>}
-                    </div>
-                    <div>
-                      <label htmlFor="cnt-email" className="form-label">Email</label>
-                      <input id="cnt-email" type="email" className="form-input" placeholder="you@example.com" value={form.email} onChange={handleChange('email')} autoComplete="email" />
-                      {errors.email && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '0.3rem' }}>{errors.email}</p>}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="cnt-subject" className="form-label">Subject</label>
-                    <input id="cnt-subject" type="text" className="form-input" placeholder="Internship inquiry, collaboration..." value={form.subject} onChange={handleChange('subject')} />
-                    {errors.subject && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '0.3rem' }}>{errors.subject}</p>}
-                  </div>
-
-                  <div>
-                    <label htmlFor="cnt-message" className="form-label">Message</label>
-                    <textarea
-                      id="cnt-message"
-                      className="form-input"
-                      placeholder="Tell me about the role, project, or what you have in mind..."
-                      rows={5}
-                      value={form.message}
-                      onChange={handleChange('message')}
-                      style={{ resize: 'vertical', minHeight: '120px' }}
-                    />
-                    {errors.message && <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '0.3rem' }}>{errors.message}</p>}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
-                    <button
-                      type="submit"
-                      className="btn-primary"
-                      disabled={status === 'sending'}
-                      style={{ opacity: status === 'sending' ? 0.75 : 1 }}
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="machined-panel space-y-5 rounded-[12px] border border-[#FAF9F5]/14 bg-[#141413] p-6 sm:p-8"
+              >
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="cnt-name"
+                      className="text-xs font-medium tracking-wide text-[#FAF9F5]"
                     >
-                      {status === 'sending' ? 'Sending...' : (
-                        <>Send Message <PaperPlaneTilt size={15} weight="fill" /></>
-                      )}
-                    </button>
-                    {status === 'error' && (
-                      <span style={{ fontSize: '0.8rem', color: '#f87171' }}>
-                        Failed to send. Please try again.
-                      </span>
+                      Name
+                    </label>
+                    <input
+                      id="cnt-name"
+                      name="name"
+                      type="text"
+                      className="input-arch"
+                      placeholder="Your name"
+                      value={form.name}
+                      onChange={handleChange('name')}
+                      autoComplete="name"
+                    />
+                    {errors.name && (
+                      <p className="text-xs text-[#F87171]">{errors.name}</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor="cnt-email"
+                      className="text-xs font-medium tracking-wide text-[#FAF9F5]"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="cnt-email"
+                      name="email"
+                      type="email"
+                      className="input-arch"
+                      placeholder="you@company.com"
+                      value={form.email}
+                      onChange={handleChange('email')}
+                      autoComplete="email"
+                    />
+                    {errors.email && (
+                      <p className="text-xs text-[#F87171]">{errors.email}</p>
                     )}
                   </div>
                 </div>
+
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="cnt-subject"
+                    className="text-xs font-medium tracking-wide text-[#FAF9F5]"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="cnt-subject"
+                    name="subject"
+                    type="text"
+                    className="input-arch"
+                    placeholder="Engineering role, system build, or collaboration"
+                    value={form.subject}
+                    onChange={handleChange('subject')}
+                  />
+                  {errors.subject && (
+                    <p className="text-xs text-[#F87171]">{errors.subject}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="cnt-message"
+                    className="text-xs font-medium tracking-wide text-[#FAF9F5]"
+                  >
+                    Message
+                  </label>
+                  <textarea
+                    id="cnt-message"
+                    name="message"
+                    rows={5}
+                    className="input-arch min-h-[130px] resize-y"
+                    placeholder="Share context about the team, technical scope, or timeline..."
+                    value={form.message}
+                    onChange={handleChange('message')}
+                  />
+                  {errors.message && (
+                    <p className="text-xs text-[#F87171]">{errors.message}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <MagneticButton>
+                    <button
+                      type="submit"
+                      disabled={status === 'sending'}
+                      className="btn-primary disabled:opacity-70"
+                    >
+                      <span>{status === 'sending' ? 'Sending...' : 'Send message'}</span>
+                      <PaperPlaneTilt size={15} weight="fill" />
+                    </button>
+                  </MagneticButton>
+
+                  {status === 'error' && (
+                    <p className="text-xs text-[#F87171]">
+                      Unable to send message right now. Please use direct email instead.
+                    </p>
+                  )}
+                </div>
               </form>
             )}
-          </motion.div>
+          </div>
         </div>
-      </div>
-
-      <style>{`
-        @keyframes pulse-g {
-          0%, 100% { box-shadow: 0 0 6px rgba(34,197,94,0.7); }
-          50%       { box-shadow: 0 0 14px rgba(34,197,94,1); }
-        }
-        @media (max-width: 768px) {
-          .contact-grid { grid-template-columns: 1fr !important; }
-          .form-row { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
+      </motion.div>
     </section>
   );
 }

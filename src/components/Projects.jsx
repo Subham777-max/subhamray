@@ -1,406 +1,623 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ArrowUpRight, GithubLogo, X, Lightning, Robot, Newspaper, Chats } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { ArrowUpRight, GithubLogo, X, Books, LockSimple } from '@phosphor-icons/react';
+import MagneticButton from './MagneticButton';
 
-const PROJECTS = [
+const FEATURED_PROJECT = {
+  id: 'hqconnect',
+  category: 'Founder & Product Engineer · Featured SaaS',
+  title: 'HQ Connect',
+  summary:
+    'Unified multiplayer workspace replacing fragmented team stacks with native Kanban boards, collaborative docs, real-time messaging, HD video rooms, cloud drive, and workspace AI.',
+  overview:
+    'Founded and engineered HQ Connect as a single-pane operating system for modern product teams. Every module shares one permission model and real-time sync fabric so Kanban tasks, multiplayer documents, chat channels, recurring video meetings, and cloud files stay natively linked without context switching.',
+  image: '/hqconnect.jpg',
+  tags: [
+    'Multiplayer Sync',
+    'Kanban & Docs',
+    'HD Video Rooms',
+    'Cloud Drive',
+    'Workspace AI',
+    'Full-Stack SaaS',
+  ],
+  highlights: [
+    'Real-time multiplayer cursor presence and concurrent Kanban / Docs sync',
+    'Permission-aware token cache invalidation across workspace roles',
+    'Native channels, voice huddles, HD video rooms, and RRULE meeting series',
+    'Unified Cmd+K action palette spanning tasks, docs, files, and AI',
+  ],
+  challenges: [
+    'Invalidating cached document and task tokens cleanly when workspace RBAC roles update',
+    'Synchronizing unread mentions, recurring RRULE schedules, and live presence at low latency',
+    'Handling large cloud drive uploads alongside multiplayer document edits in one shell',
+  ],
+  liveUrl: 'https://www.hqconnect.xyz/',
+  githubUrl: null,
+};
+
+const ARCHIVE_PROJECTS = [
   {
     id: 1,
+    category: 'Multi-Tenant AI SaaS',
     title: 'SupportDesk',
-    tagline: 'Multi-tenant AI customer support platform.',
-    description:
-      'A multi-tenant, AI-powered platform where companies can embed chat widgets and let Mistral LLM + Pinecone vector search automatically resolve customer queries from their knowledge base.',
-    longDesc: `SupportDesk acts as a complete AI-first support pipeline. When a customer types in the widget, Mistral detects intent. It either calls the tenant's external APIs to perform actions (like tracking an order) or queries Pinecone for knowledge base answers. If the AI cannot confidently resolve the issue, it intelligently escalates to a human agent based on current workloads. Features full data isolation per tenant.`,
+    summary:
+      'Multi-tenant customer support platform pairing an embeddable cross-origin chat widget with Mistral AI tool execution and Pinecone RAG.',
+    overview:
+      'SupportDesk operates as an automated first-line support pipeline with strict tenant data isolation. Incoming widget messages are routed through Mistral AI intent detection, which either executes tenant-configured external API actions (such as order lookups) or retrieves grounded answers from Pinecone vector indexes before load-balancing escalations to human agents.',
     image: '/supportdesk.png',
-    icon: <Robot size={24} weight="fill" />,
     tags: ['React', 'Node.js', 'Express', 'MongoDB', 'Pinecone', 'Mistral AI'],
-    features: [
-      'Multi-tenant workspace data isolation',
-      'RAG pipeline with Pinecone and Mistral AI',
-      'Automated tenant API tool execution',
-      'Smart load-balanced agent ticket routing',
-      'Cross-origin embeddable chat widget',
+    highlights: [
+      'Workspace-scoped multi-tenant isolation across API and vector layers',
+      'RAG retrieval combined with external tenant API tool calling',
+      'Load-balanced escalation routing to available human agents',
     ],
     challenges: [
-      'Strict multi-tenant data isolation and security',
-      'Building robust AI keyword guards and intent detection',
-      'Managing complex cross-origin widget authentication',
+      'Enforcing strict tenant boundary checks across shared vector and MongoDB queries',
+      'Guarding LLM tool invocation with deterministic keyword and intent checks',
+      'Authenticating cross-origin embeddable widgets without leaking session tokens',
     ],
     liveUrl: 'https://support-desk-one-lilac.vercel.app/',
     githubUrl: 'https://github.com/Support-Desk-S/Support_Desk',
-    status: 'live',
   },
   {
     id: 2,
+    category: 'LLM Data Pipeline',
     title: 'IntelliImport',
-    tagline: 'Upload unstructured CSVs. AI structures them.',
-    description:
-      'A full-stack AI-powered CRM lead import platform. Users upload raw unstructured CSVs, which are automatically normalized and mapped to a strict CRM schema using Mistral AI and LangChain.',
-    longDesc: `IntelliImport completely removes manual CSV column mapping. When a file is uploaded, the Node.js backend chunks it and sends batches to Mistral AI via LangChain with a strict Zod schema. The LLM understands semantic intent and rejects invalid rows with human-readable explanations. It features dual paginated data tables, cascading project deletions, and secure HTTP-only cookie authentication.`,
+    summary:
+      'Full-stack CRM lead ingestion engine that chunks raw unstructured CSV files and maps them into strict Zod-validated schemas via LangChain.',
+    overview:
+      'IntelliImport eliminates brittle manual CSV column mapping. Uploaded datasets are batched on the Node.js server and processed through LangChain and Mistral AI against strict Zod output contracts, rejecting malformed records with actionable row-level diagnostics across dual paginated data tables.',
     image: '/aicrm.png',
-    icon: <Lightning size={24} weight="fill" />,
-    tags: ['React 19', 'Express', 'MongoDB', 'Mistral AI', 'LangChain', 'Zod'],
-    features: [
-      'AI semantic column mapping via Mistral AI',
-      'Zod schema validation for strict LLM outputs',
-      'Server-side batch processing of large CSVs',
-      'Cascading deletions across multiple collections',
-      'Secure HTTP-only JWT session management',
+    tags: ['React 19', 'Node.js', 'Express', 'MongoDB', 'LangChain', 'Zod'],
+    highlights: [
+      'Semantic CSV header mapping enforced with strict Zod schemas',
+      'Chunked server-side batch ingestion for large lead imports',
+      'Dual independent server-paginated tables and cascading deletes',
     ],
     challenges: [
-      'Enforcing strict JSON schema structures from the LLM',
-      'Server-side pagination for independent dual data tables',
-      'Orchestrating multi-collection cascading deletions',
+      'Guaranteeing deterministic JSON outputs from probabilistic LLM responses',
+      'Coordinating independent server-side pagination states across dual views',
+      'Maintaining transactional integrity across multi-collection cascading deletes',
     ],
     liveUrl: 'https://intelli-import.vercel.app',
     githubUrl: 'https://github.com/Subham777-max/IntelliImport',
-    status: 'live',
   },
   {
     id: 3,
-    title: 'News24',
-    tagline: 'News you actually want to read.',
-    description:
-      'A fast, categorized news reader with real-time search, dark mode, and a bookmarking system. Built with React Query for efficient data fetching and caching.',
-    longDesc: `A clean, responsive news aggregator that fetches from GNews API. React Query handles stale-while-revalidate caching, so returning users see instant content. Bookmarks persist to localStorage. Dark mode follows system preference.`,
-    image: '/news24.png',
-    icon: <Newspaper size={24} weight="fill" />,
-    tags: ['React', 'Tailwind CSS', 'TanStack Query', 'GNews API'],
-    features: [
-      'Category navigation and full-text search',
-      'localStorage bookmark system',
-      'Infinite pagination',
-      'System-aware dark mode',
-    ],
-    challenges: [
-      'API rate limiting with stale-while-revalidate',
-      'Optimistic UI for bookmark toggling',
-    ],
-    liveUrl: 'https://news-fix.vercel.app/',
-    githubUrl: 'https://github.com/Subham777-max/News24',
-    status: 'live',
-  },
-  {
-    id: 4,
+    category: 'Real-Time AI Search',
     title: 'Perplexity',
-    tagline: 'AI-Powered Chat Application',
-    description:
-      'A full-stack intelligent chat interface with real-time communication, internet search capabilities, and multi-model AI support.',
-    longDesc: `Perplexity combines real-time messaging using WebSocket technology with multiple AI models (Google Gemini, Mistral AI) and internet search capabilities (Tavily API) to provide context-aware responses. It features user authentication, JWT session management, chat history persistence, and a highly responsive React 19 frontend.`,
+    summary:
+      'WebSocket-driven multi-model conversational search platform uniting Gemini, Mistral AI, and live Tavily web retrieval with persistent history.',
+    overview:
+      'Perplexity streams context-aware, web-grounded answers over persistent Socket.IO channels. Users can switch between Google Gemini and Mistral AI while grounding responses with real-time Tavily internet search, backed by JWT-authenticated sessions and MongoDB conversation persistence.',
     image: '/perplexity.png',
-    icon: <Chats size={24} weight="fill" />,
-    tags: ['React 19', 'Node.js', 'Socket.IO', 'LangChain', 'MongoDB'],
-    features: [
-      'Real-time messaging via Socket.IO',
-      'Multi-model AI support (Gemini & Mistral)',
-      'Internet search integration with Tavily API',
-      'Chat history persistence',
-      'JWT authentication and secure sessions',
+    tags: ['React 19', 'Node.js', 'Socket.IO', 'LangChain', 'MongoDB', 'Tavily API'],
+    highlights: [
+      'Low-latency token streaming over persistent Socket.IO connections',
+      'Unified multi-model orchestration across Gemini and Mistral AI',
+      'Live web retrieval synthesis with persistent thread history',
     ],
     challenges: [
-      'Streaming AI responses over WebSockets',
-      'Integrating external search with LLM generation',
-      'Managing complex real-time application state',
+      'Synchronizing streaming WebSocket chunks with optimistic React 19 UI state',
+      'Injecting real-time search citations without bloating prompt context windows',
+      'Managing authenticated socket rooms and multi-turn conversation state',
     ],
     liveUrl: null,
     githubUrl: 'https://github.com/Subham777-max/Perplexity',
-    status: 'completed',
+  },
+  {
+    id: 4,
+    category: 'Cached Content Platform',
+    title: 'News24',
+    summary:
+      'High-responsiveness news reader engineered with TanStack Query stale-while-revalidate caching, real-time filtering, and offline bookmarking.',
+    overview:
+      'News24 delivers instant topic switching and search over external GNews endpoints by pairing TanStack Query caching policies with optimistic bookmark persistence and system-aware dark theming.',
+    image: '/news24.png',
+    tags: ['React', 'Tailwind CSS', 'TanStack Query', 'GNews API'],
+    highlights: [
+      'Stale-while-revalidate query caching to stay within external API quotas',
+      'Infinite feed pagination with debounced full-text filtering',
+      'Optimistic local bookmark synchronization',
+    ],
+    challenges: [
+      'Minimizing redundant network requests under strict third-party rate limits',
+      'Keeping scroll position and pagination cursors stable across category switches',
+    ],
+    liveUrl: 'https://news-fix.vercel.app/',
+    githubUrl: 'https://github.com/Subham777-max/News24',
   },
 ];
 
-function ProjectModal({ project, onClose }) {
+function CaseStudyDrawer({ project, onClose }) {
   useEffect(() => {
-    const handleEsc = (e) => e.key === 'Escape' && onClose();
+    if (!project) return;
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', handleEsc);
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = '';
     };
-  }, [onClose]);
-
-  if (!project) return null;
+  }, [project, onClose]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 200,
-        background: 'rgba(9, 9, 11, 0.9)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '1rem',
-      }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
-        transition={{ ease: [0.16, 1, 0.3, 1], duration: 0.4 }}
-        onClick={e => e.stopPropagation()}
-        data-lenis-prevent="true"
-        style={{
-          background: 'var(--bg-elevated)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: '24px',
-          maxWidth: '800px',
-          width: '100%',
-          maxHeight: '90vh',
-          overflow: 'auto',
-          position: 'relative',
-          boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
-        }}
-      >
-        <button
+    <AnimatePresence>
+      {project && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${project.title} case study`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
           onClick={onClose}
-          style={{
-            position: 'absolute', top: '1.5rem', right: '1.5rem',
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-strong)',
-            borderRadius: 'var(--radius-pill)',
-            padding: '0.5rem',
-            cursor: 'pointer',
-            color: 'var(--text-secondary)',
-            display: 'flex',
-            zIndex: 10,
-            transition: 'color 0.2s, border-color 0.2s',
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.color = 'var(--text-primary)';
-            e.currentTarget.style.borderColor = 'var(--accent)';
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.color = 'var(--text-secondary)';
-            e.currentTarget.style.borderColor = 'var(--border-strong)';
-          }}
-          aria-label="Close"
+          data-lenis-prevent="true"
+          className="fixed inset-0 z-[220] flex justify-end bg-[#141413]/85 backdrop-blur-md"
         >
-          <X size={18} />
-        </button>
-
-        <div style={{ padding: '2.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
-            <div style={{ color: 'var(--accent)' }}>
-              {project.icon}
+          <motion.aside
+            initial={{ x: '100%' }}
+            animate={{ x: '0%' }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(event) => event.stopPropagation()}
+            className="h-full w-full max-w-2xl overflow-y-auto border-l border-[#FAF9F5]/16 bg-[#1C1B19] shadow-2xl sm:rounded-l-[12px]"
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#FAF9F5]/10 bg-[#1C1B19]/95 px-6 py-4 backdrop-blur-md">
+              <div>
+                <div className="font-mono text-xs text-[#D97757]">{project.category}</div>
+                <h3 className="font-display text-2xl font-semibold tracking-tight text-[#FAF9F5]">
+                  {project.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close case study drawer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#FAF9F5]/18 bg-[#252420] text-[#B0AEA5] transition-colors hover:border-[#D97757] hover:text-[#FAF9F5] cursor-pointer"
+              >
+                <X size={16} />
+              </button>
             </div>
-            <h3 style={{ fontWeight: 800, fontSize: '2rem', color: 'var(--text-primary)', letterSpacing: '-0.03em' }}>
-              {project.title}
-            </h3>
-          </div>
 
-          <div style={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', marginBottom: '2rem', border: '1px solid var(--border)' }}>
-            <img src={project.image} alt={project.title} loading="lazy" decoding="async" style={{ width: '100%', display: 'block', objectFit: 'cover', maxHeight: '400px' }} />
-          </div>
+            <div className="space-y-7 p-6 sm:p-8">
+              <div className="overflow-hidden rounded-[12px] border border-[#FAF9F5]/12 bg-[#141413]">
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  className="max-h-[340px] w-full object-cover object-top"
+                />
+              </div>
 
-          <div style={{ display: 'grid', gap: '2rem', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginBottom: '2rem' }}>
-            <div>
-              <h4 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '0.75rem', fontSize: '1.1rem' }}>Overview</h4>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7 }}>
-                {project.longDesc}
-              </p>
-            </div>
-            <div>
-              <h4 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '0.75rem', fontSize: '1.1rem' }}>Stack</h4>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                {project.tags.map(t => <span key={t} className="tag">{t}</span>)}
+              <div>
+                <h4 className="mb-2 text-sm font-semibold text-[#FAF9F5]">System Overview</h4>
+                <p className="text-sm leading-relaxed text-[#B0AEA5]">{project.overview}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 border-t border-[#FAF9F5]/10 pt-6 md:grid-cols-2">
+                <div>
+                  <h4 className="mb-3 text-sm font-semibold text-[#FAF9F5]">
+                    Architecture Highlights
+                  </h4>
+                  <ul className="space-y-2.5">
+                    {project.highlights.map((item) => (
+                      <li
+                        key={item}
+                        className="flex gap-2.5 text-sm leading-relaxed text-[#B0AEA5]"
+                      >
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#D97757]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h4 className="mb-3 text-sm font-semibold text-[#FAF9F5]">
+                    Engineering Challenges Solved
+                  </h4>
+                  <ul className="space-y-2.5">
+                    {project.challenges.map((challenge) => (
+                      <li
+                        key={challenge}
+                        className="flex gap-2.5 text-sm leading-relaxed text-[#B0AEA5]"
+                      >
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#87857D]" />
+                        <span>{challenge}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="border-t border-[#FAF9F5]/10 pt-5">
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {project.tags.map((tag) => (
+                    <span key={tag} className="tag-mono">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary !py-2.5 !px-4 !text-xs"
+                    >
+                      <span>Live deployment</span>
+                      <ArrowUpRight size={14} weight="bold" />
+                    </a>
+                  )}
+                  {project.githubUrl ? (
+                    <a
+                      href={project.githubUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-secondary !py-2.5 !px-4 !text-xs"
+                    >
+                      <GithubLogo size={15} />
+                      <span>Source code</span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#FAF9F5]/14 bg-[#252420] px-3.5 py-2 font-mono text-xs text-[#B0AEA5]">
+                      <LockSimple size={14} className="text-[#D97757]" />
+                      <span>Private production repository</span>
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-
-          <div style={{ display: 'grid', gap: '2rem', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginBottom: '2.5rem' }}>
-            <div>
-              <h4 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '1rem', fontSize: '1.1rem' }}>Key Capabilities</h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {project.features.map(f => (
-                  <li key={f} style={{ display: 'flex', gap: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                    <div style={{ width: '4px', height: '4px', background: 'var(--accent)', borderRadius: '50%', marginTop: '0.5rem', flexShrink: 0 }} />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h4 style={{ color: 'var(--text-primary)', fontWeight: 700, marginBottom: '1rem', fontSize: '1.1rem' }}>Engineering Challenges</h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {project.challenges.map(c => (
-                  <li key={c} style={{ display: 'flex', gap: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                    <div style={{ width: '4px', height: '4px', background: 'var(--text-muted)', borderRadius: '50%', marginTop: '0.5rem', flexShrink: 0 }} />
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            {project.liveUrl && (
-              <a href={project.liveUrl} target="_blank" rel="noreferrer" className="btn-primary">
-                View Live Site <ArrowUpRight size={16} weight="bold" />
-              </a>
-            )}
-            <a href={project.githubUrl} target="_blank" rel="noreferrer" className="btn-ghost">
-              <GithubLogo size={18} /> Source Code
-            </a>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
-function ProjectRow({ project, index, onOpen }) {
-  const isEven = index % 2 === 0;
-
+function ProjectCard({ project, onOpen }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      style={{ marginBottom: '6rem' }}
-    >
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', 
-        gap: '4rem',
-        alignItems: 'center'
-      }}>
-        {/* Image side */}
-        <div style={{ order: isEven ? 1 : 2 }} className="project-image-col">
-          <div 
-            className="spotlight-card"
-            style={{ 
-              borderRadius: 'var(--radius-card)', 
-              overflow: 'hidden', 
-              border: '1px solid var(--border)',
-              cursor: 'pointer',
-              aspectRatio: '16/9',
-              background: 'var(--bg-elevated)'
-            }}
-            onClick={() => onOpen(project)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={e => e.key === 'Enter' && onOpen(project)}
-            onMouseEnter={(e) => {
-              const img = e.currentTarget.querySelector('img');
-              if (img) img.style.transform = 'scale(1.04)';
-            }}
-            onMouseLeave={(e) => {
-              const img = e.currentTarget.querySelector('img');
-              if (img) img.style.transform = 'scale(1)';
-            }}
-          >
-            <div style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%' }}>
-              <img 
-                src={project.image} 
-                alt={project.title} 
-                loading="lazy"
-                decoding="async"
-                style={{ 
-                  width: '100%', 
-                  height: '100%', 
-                  objectFit: 'cover', 
-                  objectPosition: 'top',
-                  transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)'
-                }} 
-              />
-            </div>
-          </div>
+    <article className="machined-panel group flex h-full w-full flex-col overflow-hidden rounded-[12px] border border-[#FAF9F5]/14 bg-[#1C1B19] lg:grid lg:grid-cols-12">
+      <div className="border-b border-[#FAF9F5]/10 bg-[#141413] lg:col-span-7 lg:border-r lg:border-b-0">
+        <div
+          onClick={() => onOpen(project)}
+          data-cursor="view"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => event.key === 'Enter' && onOpen(project)}
+          aria-label={`Open case study for ${project.title}`}
+          className="aspect-[16/10] h-full w-full cursor-pointer overflow-hidden"
+        >
+          <img
+            src={project.image}
+            alt={`${project.title} application interface`}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
         </div>
+      </div>
 
-        {/* Content side */}
-        <div style={{ order: isEven ? 2 : 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }} className="project-text-col">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ color: 'var(--accent)' }}>{project.icon}</div>
-            <h3 style={{ fontSize: '2.5rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+      <div className="flex flex-col justify-between gap-5 p-6 sm:p-8 lg:col-span-5">
+        <div className="space-y-3.5">
+          <div>
+            <div className="mb-1 font-mono text-xs text-[#D97757]">{project.category}</div>
+            <h3 className="font-display text-2xl font-bold tracking-tight text-[#FAF9F5] lg:text-3xl">
               {project.title}
             </h3>
           </div>
-          
-          <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', lineHeight: 1.6, maxWidth: '500px' }}>
-            {project.description}
-          </p>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
-            {project.tags.map(t => <span key={t} className="tag">{t}</span>)}
+          <p className="text-sm leading-relaxed text-[#B0AEA5]">{project.summary}</p>
+
+          <ul className="space-y-2 border-t border-[#FAF9F5]/10 pt-3.5">
+            {project.highlights.map((highlight) => (
+              <li
+                key={highlight}
+                className="flex gap-2.5 text-xs leading-relaxed text-[#B0AEA5]"
+              >
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#D97757]" />
+                <span>{highlight}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {project.tags.map((tag) => (
+              <span key={tag} className="tag-mono">
+                {tag}
+              </span>
+            ))}
           </div>
 
-          <div style={{ marginTop: '1rem', display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-            <button 
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-[#FAF9F5]/10 pt-4">
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-primary !py-2 !px-3.5 !text-xs"
+              >
+                <span>Live deployment</span>
+                <ArrowUpRight size={14} weight="bold" />
+              </a>
+            )}
+            {project.githubUrl ? (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn-secondary !py-2 !px-3.5 !text-xs"
+              >
+                <GithubLogo size={15} />
+                <span>Source code</span>
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#FAF9F5]/12 bg-[#141413] px-3 py-2 font-mono text-[11px] text-[#B0AEA5]">
+                <LockSimple size={13} className="text-[#D97757]" />
+                <span>Private codebase</span>
+              </span>
+            )}
+            <button
+              type="button"
               onClick={() => onOpen(project)}
-              style={{ 
-                background: 'none', border: 'none', padding: 0, 
-                color: 'var(--accent)', fontWeight: 600, fontSize: '0.95rem',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem',
-                fontFamily: 'var(--font-sans)'
-              }}
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#B0AEA5] transition-colors hover:bg-[#FAF9F5]/[0.05] hover:text-[#FAF9F5] cursor-pointer"
             >
-              Read case study <ArrowUpRight size={14} weight="bold" />
+              <Books size={14} />
+              <span>Deep dive</span>
             </button>
           </div>
         </div>
       </div>
-      
-      <style>{`
-        @media (max-width: 768px) {
-          .project-text-col { order: 2 !important; }
-          .project-image-col { order: 1 !important; margin-bottom: 2rem; }
-        }
-      `}</style>
-    </motion.div>
+    </article>
   );
 }
 
 export default function Projects() {
+  const archiveWrapRef = useRef(null);
+  const trackRef = useRef(null);
+  const progressBarRef = useRef(null);
   const [selected, setSelected] = useState(null);
+  const [activeSlide, setActiveSlide] = useState(1);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reduceMotion || !archiveWrapRef.current || !trackRef.current) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 1024px)', () => {
+      const trackEl = trackRef.current;
+      const getDistance = () => Math.max(0, trackEl.scrollWidth - window.innerWidth);
+
+      gsap.to(trackEl, {
+        x: () => -getDistance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: archiveWrapRef.current,
+          start: 'top top',
+          end: () => `+=${getDistance()}`,
+          pin: true,
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transform = `scaleX(${self.progress})`;
+            }
+            const nextSlide = Math.min(
+              ARCHIVE_PROJECTS.length,
+              Math.max(1, Math.round(self.progress * (ARCHIVE_PROJECTS.length - 1)) + 1)
+            );
+            setActiveSlide((prev) => (prev === nextSlide ? prev : nextSlide));
+          },
+        },
+      });
+    });
+
+    const rafId = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      mm.revert();
+    };
+  }, [reduceMotion]);
 
   return (
-    <section id="projects" className="section-pad">
-      <div className="container-max">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          style={{ marginBottom: '6rem', maxWidth: '600px' }}
-        >
-          <div className="accent-line" />
-          <h2 className="section-heading" style={{ marginBottom: '1rem' }}>Selected Work</h2>
-          <p className="section-sub" style={{ fontSize: '1.1rem' }}>
-            Real-world software built to solve practical problems. Focused on modern architecture, clean interfaces, and robust systems.
+    <section
+      id="projects"
+      className="relative overflow-hidden border-b border-[#FAF9F5]/[0.08] bg-[#141413]"
+    >
+      {/* Act I: Flagship Product Spotlight (HQ Connect) */}
+      <div className="mx-auto max-w-[1380px] px-6 pt-20 pb-14 lg:pt-28 lg:pb-16">
+        <div className="mb-10 max-w-[44rem]">
+          <p className="mb-2.5 font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#D97757]">
+            Selected Engineering Work
           </p>
-        </motion.div>
-
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {PROJECTS.map((p, i) => (
-            <ProjectRow key={p.id} project={p} index={i} onOpen={setSelected} />
-          ))}
+          <h2 className="font-display mb-3 text-3xl font-bold tracking-[-0.035em] text-[#FAF9F5] sm:text-4xl lg:text-5xl">
+            Flagship &amp; Shipped Systems
+          </h2>
+          <p className="max-w-[58ch] text-base leading-relaxed text-[#B0AEA5]">
+            Leading with HQ Connect, my founder-built multiplayer collaboration suite,
+            followed by full-stack AI and real-time engineering builds.
+          </p>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
+        <motion.article
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          style={{ marginTop: '2rem', textAlign: 'center' }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="machined-panel relative overflow-hidden rounded-[12px] border border-[#D97757]/40 bg-[radial-gradient(ellipse_at_top_left,rgba(217,119,87,0.14),rgba(28,27,25,1)_58%)]"
         >
-          <a
-            href="https://github.com/Subham777-max"
-            target="_blank"
-            rel="noreferrer"
-            className="btn-ghost"
-          >
-            <GithubLogo size={18} />
-            View GitHub Archive
-          </a>
-        </motion.div>
+          {/* Top Flagship Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#FAF9F5]/10 bg-[#252420]/70 px-6 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="rounded-[6px] bg-[#D97757] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#141413]">
+                Featured Flagship
+              </span>
+              <span className="font-mono text-xs text-[#FAF9F5]">
+                Founder &amp; Product Engineer
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#FAF9F5]/14 bg-[#141413] px-2.5 py-1 font-mono text-[11px] text-[#B0AEA5]">
+                <LockSimple size={12} className="text-[#D97757]" />
+                <span>Private codebase</span>
+              </span>
+              <a
+                href={FEATURED_PROJECT.liveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-xs text-[#D97757] no-underline hover:underline"
+              >
+                hqconnect.xyz
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Flagship Product Visual */}
+            <div className="border-b border-[#FAF9F5]/10 bg-[#141413] p-4 sm:p-6 lg:col-span-7 lg:border-r lg:border-b-0">
+              <div
+                onClick={() => setSelected(FEATURED_PROJECT)}
+                data-cursor="view"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => event.key === 'Enter' && setSelected(FEATURED_PROJECT)}
+                aria-label="Open HQ Connect architecture notes"
+                className="group aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[8px] border border-[#FAF9F5]/12"
+              >
+                <img
+                  src={FEATURED_PROJECT.image}
+                  alt="HQ Connect unified multiplayer workspace interface"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+                />
+              </div>
+            </div>
+
+            {/* Flagship Product Spec */}
+            <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-5">
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1.5 font-mono text-xs text-[#D97757]">
+                    Unified Collaboration SaaS
+                  </div>
+                  <h3 className="font-display text-3xl font-bold tracking-tight text-[#FAF9F5] lg:text-4xl">
+                    {FEATURED_PROJECT.title}
+                  </h3>
+                </div>
+
+                <p className="text-sm leading-relaxed text-[#B0AEA5]">
+                  {FEATURED_PROJECT.summary}
+                </p>
+
+                <ul className="space-y-2.5 border-t border-[#FAF9F5]/10 pt-4">
+                  {FEATURED_PROJECT.highlights.map((highlight) => (
+                    <li
+                      key={highlight}
+                      className="flex gap-2.5 text-xs leading-relaxed text-[#FAF9F5]/90"
+                    >
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[2px] bg-[#D97757]" />
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-5">
+                <div className="flex flex-wrap gap-1.5">
+                  {FEATURED_PROJECT.tags.map((tag) => (
+                    <span key={tag} className="tag-mono">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 border-t border-[#FAF9F5]/10 pt-5">
+                  <MagneticButton>
+                    <a
+                      href={FEATURED_PROJECT.liveUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary !py-2.5 !px-4 !text-xs"
+                    >
+                      <span>Launch hqconnect.xyz</span>
+                      <ArrowUpRight size={14} weight="bold" />
+                    </a>
+                  </MagneticButton>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(FEATURED_PROJECT)}
+                    className="btn-secondary !py-2.5 !px-4 !text-xs"
+                  >
+                    <Books size={14} />
+                    <span>Architecture deep dive</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.article>
       </div>
 
-      <AnimatePresence>
-        {selected && <ProjectModal project={selected} onClose={() => setSelected(null)} />}
-      </AnimatePresence>
+      {/* Act II: Pinned Horizontal Gallery for Shipped Engineering Archive */}
+      <div
+        ref={archiveWrapRef}
+        className="border-t border-[#FAF9F5]/[0.08] bg-[#141413]"
+      >
+        <div className="mx-auto flex max-w-[1380px] flex-col justify-between px-6 pt-14 pb-16 lg:h-[100dvh] lg:max-w-none lg:px-0 lg:pt-24 lg:pb-10">
+          <div className="mx-auto flex w-full max-w-[1380px] flex-col justify-between gap-4 lg:flex-row lg:items-end lg:px-6">
+            <div>
+              <div className="font-mono text-xs text-[#D97757]">
+                Engineering Archive
+              </div>
+              <h3 className="font-display mt-1 text-2xl font-bold tracking-tight text-[#FAF9F5] sm:text-3xl">
+                AI Platforms &amp; Real-Time Builds
+              </h3>
+            </div>
+
+            <div className="hidden items-center gap-4 lg:flex">
+              <span className="font-mono text-xs text-[#B0AEA5]">
+                {String(activeSlide).padStart(2, '0')} /{' '}
+                {String(ARCHIVE_PROJECTS.length).padStart(2, '0')}
+              </span>
+              <div className="h-[3px] w-36 overflow-hidden rounded-[6px] bg-[#FAF9F5]/12">
+                <div
+                  ref={progressBarRef}
+                  className="h-full w-full origin-left bg-[#D97757]"
+                  style={{ transform: 'scaleX(0)' }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div
+            ref={trackRef}
+            className="mt-8 flex flex-col gap-8 lg:mt-0 lg:flex-row lg:items-center lg:gap-8 lg:pl-[max(1.5rem,calc((100vw-1380px)/2+1.5rem))] lg:pr-[10vw]"
+          >
+            {ARCHIVE_PROJECTS.map((project) => (
+              <div
+                key={project.id}
+                className="w-full shrink-0 lg:w-[78vw] lg:max-w-[1020px]"
+              >
+                <ProjectCard project={project} onOpen={setSelected} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <CaseStudyDrawer project={selected} onClose={() => setSelected(null)} />
     </section>
   );
 }

@@ -1,490 +1,365 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowDown, GithubLogo, LinkedinLogo, EnvelopeSimple, ArrowRight, Sparkle } from '@phosphor-icons/react';
+import { useRef, useState } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useMotionTemplate,
+  useReducedMotion,
+} from 'motion/react';
+import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react';
+import MagneticButton from './MagneticButton';
 
-const ROLES = [
-  'Full Stack Developer',
-  'React & Node.js Engineer',
-  'AI Application Builder',
-  'Cloud-Native Developer',
+const PREVIEW_SYSTEMS = [
+  {
+    id: 'hqconnect',
+    label: 'HQ Connect',
+    domain: 'hqconnect.xyz',
+    subtitle: 'Founder · Unified Multiplayer Workspace',
+    image: '/hqconnect.jpg',
+    alt: 'HQ Connect unified workspace featuring Kanban boards, chat, multiplayer docs, video rooms, and cloud files',
+    liveUrl: 'https://www.hqconnect.xyz/',
+  },
+  {
+    id: 'supportdesk',
+    label: 'SupportDesk',
+    domain: 'support-desk.app',
+    subtitle: 'Multi-Tenant RAG & Tool Engine',
+    image: '/supportdesk.png',
+    alt: 'SupportDesk multi-tenant AI support platform interface',
+    liveUrl: null,
+  },
+  {
+    id: 'intelliimport',
+    label: 'IntelliImport',
+    domain: 'intelli-import.app',
+    subtitle: 'Zod-Validated LLM CSV Pipeline',
+    image: '/aicrm.png',
+    alt: 'IntelliImport AI-structured CRM lead import workspace',
+    liveUrl: null,
+  },
 ];
 
-function useTyping(words, speed = 75, pause = 2200) {
-  const [display, setDisplay] = useState('');
-  const [wordIdx, setWordIdx] = useState(0);
-  const [charIdx, setCharIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-  const timeout = useRef(null);
+const HEADLINE_LINE_1 = ['Subham', 'Ray.'];
+const HEADLINE_LINE_2 = [
+  { word: 'Products', accent: false },
+  { word: 'built', accent: false },
+  { word: 'to', accent: false },
+  { word: 'command.', accent: true },
+];
 
-  useEffect(() => {
-    const word = words[wordIdx % words.length];
-    if (!deleting) {
-      if (charIdx < word.length) {
-        timeout.current = setTimeout(() => {
-          setDisplay(word.slice(0, charIdx + 1));
-          setCharIdx(c => c + 1);
-        }, speed);
-      } else {
-        timeout.current = setTimeout(() => setDeleting(true), pause);
-      }
-    } else {
-      if (charIdx > 0) {
-        timeout.current = setTimeout(() => {
-          setDisplay(word.slice(0, charIdx - 1));
-          setCharIdx(c => c - 1);
-        }, speed / 2.5);
-      } else {
-        setDeleting(false);
-        setWordIdx(i => i + 1);
-      }
-    }
-    return () => clearTimeout(timeout.current);
-  }, [charIdx, deleting, wordIdx, words, speed, pause]);
+export default function Hero({ introDone = true }) {
+  const sectionRef = useRef(null);
+  const cardRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const reduceMotion = useReducedMotion();
 
-  return display;
-}
+  // Ambient hero spotlight tracking (zero React re-renders)
+  const bgX = useMotionValue(520);
+  const bgY = useMotionValue(320);
+  const bgSpotlight = useMotionTemplate`radial-gradient(640px circle at ${bgX}px ${bgY}px, rgba(217, 119, 87, 0.12), transparent 72%)`;
 
-const STACK = ['React', 'Node.js', 'Docker', 'MongoDB', 'LangChain', 'Kubernetes'];
+  // 3D Parallax Tilt + Specular Glare for right showcase card
+  const tiltRawX = useMotionValue(0);
+  const tiltRawY = useMotionValue(0);
+  const glareX = useMotionValue(50);
+  const glareY = useMotionValue(50);
 
-export default function Hero() {
-  const typed = useTyping(ROLES);
+  const rotateX = useSpring(useTransform(tiltRawY, [-0.5, 0.5], [7, -7]), {
+    stiffness: 220,
+    damping: 26,
+  });
+  const rotateY = useSpring(useTransform(tiltRawX, [-0.5, 0.5], [-8, 8]), {
+    stiffness: 220,
+    damping: 26,
+  });
+  const glareBg = useMotionTemplate`radial-gradient(380px circle at ${glareX}% ${glareY}%, rgba(250, 249, 245, 0.14), transparent 65%)`;
+
+  const handleSectionMove = (event) => {
+    if (reduceMotion || !sectionRef.current) return;
+    const rect = sectionRef.current.getBoundingClientRect();
+    bgX.set(event.clientX - rect.left);
+    bgY.set(event.clientY - rect.top);
+  };
+
+  const handleCardMove = (event) => {
+    if (reduceMotion || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    tiltRawX.set(px - 0.5);
+    tiltRawY.set(py - 0.5);
+    glareX.set(px * 100);
+    glareY.set(py * 100);
+  };
+
+  const handleCardLeave = () => {
+    tiltRawX.set(0);
+    tiltRawY.set(0);
+    glareX.set(50);
+    glareY.set(50);
+  };
+
+  const activePreview = PREVIEW_SYSTEMS[activeIndex];
 
   return (
     <section
       id="home"
-      style={{
-        minHeight: '100dvh',
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        paddingTop: '96px',
-        overflow: 'hidden',
-      }}
+      ref={sectionRef}
+      onMouseMove={handleSectionMove}
+      className="relative flex min-h-[100dvh] items-center overflow-hidden border-b border-[#FAF9F5]/[0.08] pt-24 pb-12 lg:pb-16"
     >
-      {/* Background orbs */}
-      <div
-        className="hero-orb"
-        style={{
-          width: '600px', height: '600px',
-          background: 'rgba(232,160,32,0.07)',
-          top: '-200px', left: '-200px',
-        }}
-      />
-      <div
-        className="hero-orb"
-        style={{
-          width: '400px', height: '400px',
-          background: 'rgba(180,120,255,0.05)',
-          bottom: '-100px', right: '-100px',
-        }}
-      />
-
-      <div className="container-max" style={{ width: '100%', position: 'relative', zIndex: 2 }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '55% 45%',
-            gap: '3rem',
-            alignItems: 'center',
-            paddingBlock: '3rem',
-          }}
-          className="hero-grid"
-        >
-          {/* ── Left: Content ── */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-            style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
-          >
-            {/* Status badge */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.35rem 0.85rem',
-                borderRadius: '9999px',
-                border: '1px solid rgba(232,160,32,0.25)',
-                background: 'rgba(232,160,32,0.07)',
-                width: 'fit-content',
-                fontSize: '0.78rem',
-                fontFamily: 'var(--font-mono)',
-                color: '#c8880e',
-                fontWeight: 600,
-              }}
-            >
-              <div style={{
-                width: '6px', height: '6px',
-                borderRadius: '50%',
-                background: '#22c55e',
-                boxShadow: '0 0 8px rgba(34,197,94,0.7)',
-                animation: 'pulse-green 2s ease-in-out infinite',
-              }} />
-              Open to opportunities
-            </motion.div>
-
-            {/* Main headline */}
-            <div>
-              <h1
-                style={{
-                  fontSize: 'clamp(2.8rem, 5.5vw, 4.5rem)',
-                  fontWeight: 900,
-                  letterSpacing: '-0.04em',
-                  lineHeight: 1.03,
-                  color: 'var(--text-primary)',
-                  marginBottom: '0.1em',
-                }}
-              >
-                Hi, I'm{' '}
-                <span
-                  style={{
-                    background: 'linear-gradient(135deg, #e8a020 0%, #f0c060 50%, #e8a020 100%)',
-                    backgroundSize: '200% auto',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    animation: 'shimmer-text 4s linear infinite',
-                  }}
-                >
-                  Subham Ray.
-                </span>
-              </h1>
-              <h1
-                style={{
-                  fontSize: 'clamp(2.8rem, 5.5vw, 4.5rem)',
-                  fontWeight: 900,
-                  letterSpacing: '-0.04em',
-                  lineHeight: 1.03,
-                  color: 'var(--text-primary)',
-                }}
-              >
-                I build{' '}
-                <span style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontWeight: 700 }}>
-                  scalable
-                </span>{' '}
-                software.
-              </h1>
-            </div>
-
-            {/* Typed role */}
-            <div
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: '0.95rem',
-                color: 'var(--text-secondary)',
-                minHeight: '1.5rem',
-                borderLeft: '2px solid var(--accent)',
-                paddingLeft: '0.75rem',
-              }}
-            >
-              <span className="typing-cursor">{typed}</span>
-            </div>
-
-            {/* Description */}
-            <p style={{
-              fontSize: '1rem',
-              color: 'var(--text-secondary)',
-              lineHeight: 1.7,
-              maxWidth: '50ch',
-            }}>
-              Passionate CS undergraduate building AI-powered web apps, scalable
-              backends, and cloud-native solutions. Focused on clean architecture
-              and practical software engineering.
-            </p>
-
-            {/* CTAs */}
-            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <a href="#projects" className="btn-primary">
-                View Projects <ArrowRight size={14} weight="bold" />
-              </a>
-              <a href="#contact" className="btn-ghost">
-                Get In Touch
-              </a>
-            </div>
-
-            {/* Social links */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                FIND ME ON
-              </span>
-              {[
-                { Icon: GithubLogo, href: 'https://github.com/Subham777-max', label: 'GitHub' },
-                { Icon: LinkedinLogo, href: 'https://www.linkedin.com/in/subham-ray-174bb9328/', label: 'LinkedIn' },
-                {
-                  Icon: EnvelopeSimple,
-                  href: 'mailto:subhamray865@gmail.com',
-                  label: 'Email',
-                },
-              ].map(({ Icon, href, label }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target={href.startsWith('http') ? '_blank' : undefined}
-                  rel="noreferrer"
-                  aria-label={label}
-                  style={{
-                    color: 'var(--text-muted)',
-                    transition: 'color 0.2s ease, transform 0.2s ease',
-                    display: 'flex',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.color = 'var(--accent)';
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.color = 'var(--text-muted)';
-                    e.currentTarget.style.transform = 'translateY(0)';
-                  }}
-                >
-                  <Icon size={22} />
-                </a>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* ── Right: Visual Terminal Card ── */}
-          <motion.div
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.75, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-          >
-            <HeroCard stack={STACK} />
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Scroll indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.8 }}
-        style={{
-          position: 'absolute',
-          bottom: '1.75rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
-        }}
-      >
+      <div className="studio-grid pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
+      {!reduceMotion && (
         <motion.div
-          animate={{ y: [0, 5, 0] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <ArrowDown size={15} color="var(--text-muted)" />
-        </motion.div>
-      </motion.div>
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ background: bgSpotlight }}
+        />
+      )}
 
-      <style>{`
-        @keyframes shimmer-text {
-          0%   { background-position: 0% center; }
-          100% { background-position: 200% center; }
-        }
-        @keyframes pulse-green {
-          0%, 100% { box-shadow: 0 0 6px rgba(34,197,94,0.7); }
-          50%       { box-shadow: 0 0 12px rgba(34,197,94,1); }
-        }
-        .hero-grid {
-          grid-template-columns: 55% 45%;
-        }
-        @media (max-width: 900px) {
-          .hero-grid {
-            grid-template-columns: 1fr !important;
-            gap: 3rem !important;
-          }
-          .hero-grid > div:last-child {
-            order: -1;
-          }
-        }
-      `}</style>
-    </section>
-  );
-}
+      <div className="relative z-10 mx-auto w-full max-w-[1380px] px-6">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left Column: 4 Elements Max */}
+          <div className="flex flex-col gap-6 lg:col-span-6">
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={introDone || reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+              className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-[#D97757]"
+            >
+              Founder of HQ Connect · Full-Stack &amp; AI Engineer
+            </motion.p>
 
-function HeroCard({ stack }) {
-  const [time, setTime] = useState(new Date());
-  useEffect(() => {
-    const t = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
-
-  return (
-    <motion.div
-      animate={{ y: [0, -10, 0] }}
-      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-      style={{ width: '100%', maxWidth: '420px', position: 'relative' }}
-    >
-      {/* Main card with terminal aesthetic */}
-      <div
-        style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: '16px',
-          overflow: 'hidden',
-          boxShadow: '0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(232,160,32,0.08)',
-          position: 'relative',
-        }}
-      >
-        {/* Terminal header bar */}
-        <div style={{
-          background: 'var(--bg-elevated)',
-          padding: '0.6rem 1rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          borderBottom: '1px solid var(--border)',
-        }}>
-          <div style={{ display: 'flex', gap: '0.4rem' }}>
-            {['#ff5f57', '#febc2e', '#28c840'].map(c => (
-              <div key={c} style={{ width: '10px', height: '10px', borderRadius: '50%', background: c, opacity: 0.8 }} />
-            ))}
-          </div>
-          <span style={{
-            flex: 1, textAlign: 'center',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '0.7rem',
-            color: 'var(--text-muted)',
-          }}>
-            subham@portfolio: ~
-          </span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-            {time.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}
-          </span>
-        </div>
-
-        {/* Profile section */}
-        <div style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem', borderBottom: '1px solid var(--border)' }}>
-          {/* Dino avatar */}
-          <div style={{
-            width: '64px', height: '64px',
-            borderRadius: '50%',
-            overflow: 'hidden',
-            border: '2px solid rgba(232,160,32,0.4)',
-            flexShrink: 0,
-            background: 'var(--bg-elevated)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <img
-              src="/logoo.jpg"
-              alt="Subham Ray"
-              fetchpriority="high"
-              decoding="async"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              onError={e => {
-                e.target.style.display = 'none';
-                e.target.nextSibling.style.display = 'flex';
-              }}
-            />
-            <div style={{
-              display: 'none',
-              width: '100%', height: '100%',
-              alignItems: 'center', justifyContent: 'center',
-              fontWeight: 800, fontSize: '1.25rem',
-              background: 'linear-gradient(135deg, var(--accent), #f0c060)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}>
-              SR
-            </div>
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '0.2rem' }}>
-              Subham Ray
-            </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.4rem' }}>
-              Full Stack Developer
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <Sparkle size={11} color="var(--accent)" weight="fill" />
-              <span style={{ fontSize: '0.7rem', color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>
-                3rd year CS undergraduate
+            {/* 3D Perspective Split-Word Reveal Headline */}
+            <h1
+              className="font-display text-5xl font-bold tracking-[-0.04em] leading-[1.03] text-[#FAF9F5] sm:text-6xl lg:text-[4.25rem]"
+              style={{ perspective: '900px' }}
+            >
+              <span className="block pb-1">
+                {HEADLINE_LINE_1.map((word, idx) => (
+                  <span
+                    key={word}
+                    className="inline-block overflow-hidden align-bottom mr-[0.22em]"
+                  >
+                    <motion.span
+                      className="inline-block"
+                      style={{ transformOrigin: 'bottom center' }}
+                      initial={reduceMotion ? false : { y: '115%', rotateX: -65, opacity: 0 }}
+                      animate={
+                        introDone || reduceMotion
+                          ? { y: '0%', rotateX: 0, opacity: 1 }
+                          : { y: '115%', rotateX: -65, opacity: 0 }
+                      }
+                      transition={{
+                        duration: 0.72,
+                        delay: 0.06 + idx * 0.07,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                    >
+                      {word}
+                    </motion.span>
+                  </span>
+                ))}
               </span>
-            </div>
-          </div>
-        </div>
 
-        {/* Code block */}
-        <div style={{ padding: '1.25rem', fontFamily: 'var(--font-mono)', fontSize: '0.75rem', lineHeight: 1.7 }}>
-          <div style={{ color: 'var(--text-muted)', marginBottom: '0.25rem' }}>$ cat about.json</div>
-          <div>
-            <span style={{ color: '#888' }}>{'{'}</span>
-          </div>
-          {[
-            { key: '"role"', value: '"Full Stack Developer"', vc: '#e8a020' },
-            { key: '"focus"', value: '"AI + Web + Cloud"', vc: '#7dd3fc' },
-            { key: '"learning"', value: '"Docker, K8s, LangChain"', vc: '#86efac' },
-            { key: '"available"', value: 'true', vc: '#4ade80' },
-          ].map(({ key, value, vc }) => (
-            <div key={key} style={{ paddingLeft: '1rem' }}>
-              <span style={{ color: '#7dd3fc' }}>{key}</span>
-              <span style={{ color: '#888' }}>: </span>
-              <span style={{ color: vc }}>{value}</span>
-              <span style={{ color: '#888' }}>,</span>
-            </div>
-          ))}
-          <div>
-            <span style={{ color: '#888' }}>{'}'}</span>
-          </div>
-        </div>
+              <span className="block pb-1.5">
+                {HEADLINE_LINE_2.map(({ word, accent }, idx) => (
+                  <span
+                    key={word}
+                    className="inline-block overflow-hidden align-bottom mr-[0.22em]"
+                  >
+                    <motion.span
+                      className={`inline-block ${accent ? 'text-[#D97757]' : 'text-[#B0AEA5]'}`}
+                      style={{ transformOrigin: 'bottom center' }}
+                      initial={reduceMotion ? false : { y: '115%', rotateX: -65, opacity: 0 }}
+                      animate={
+                        introDone || reduceMotion
+                          ? { y: '0%', rotateX: 0, opacity: 1 }
+                          : { y: '115%', rotateX: -65, opacity: 0 }
+                      }
+                      transition={{
+                        duration: 0.72,
+                        delay: 0.2 + idx * 0.065,
+                        ease: [0.16, 1, 0.3, 1],
+                      }}
+                    >
+                      {word}
+                    </motion.span>
+                  </span>
+                ))}
+              </span>
+            </h1>
 
-        {/* Stack strip */}
-        <div style={{
-          padding: '0.875rem 1.25rem',
-          borderTop: '1px solid var(--border)',
-          background: 'var(--bg-elevated)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.4rem',
-        }}>
-          {stack.map(s => (
-            <span key={s} className="tag">{s}</span>
-          ))}
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={introDone || reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+              transition={{ duration: 0.55, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-[52ch] text-base leading-relaxed text-[#B0AEA5] lg:text-lg"
+            >
+              Founder building HQ Connect alongside multi-tenant AI platforms,
+              deterministic LLM pipelines, and cloud-native web systems in React and Node.js.
+            </motion.p>
+
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={introDone || reduceMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+              transition={{ duration: 0.55, delay: 0.46, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-wrap items-center gap-3.5 pt-1"
+            >
+              <MagneticButton>
+                <a href="#projects" className="btn-primary group">
+                  <span>View selected work</span>
+                  <ArrowRight
+                    size={15}
+                    weight="bold"
+                    className="transition-transform duration-200 group-hover:translate-x-0.5"
+                  />
+                </a>
+              </MagneticButton>
+
+              <a href="#contact" className="btn-secondary">
+                <span>Start a conversation</span>
+              </a>
+            </motion.div>
+          </div>
+
+          {/* Right Column: Spatial 3D Stage Featuring HQ Connect */}
+          <div className="relative lg:col-span-6" style={{ perspective: '1200px' }}>
+            {/* Architectural Crosshair Corner Registration Marks */}
+            <span className="arch-crosshair absolute -top-3 -left-3 hidden sm:inline-block" aria-hidden="true" />
+            <span className="arch-crosshair absolute -top-3 -right-3 hidden sm:inline-block" aria-hidden="true" />
+            <span className="arch-crosshair absolute -bottom-3 -left-3 hidden sm:inline-block" aria-hidden="true" />
+            <span className="arch-crosshair absolute -bottom-3 -right-3 hidden sm:inline-block" aria-hidden="true" />
+
+            <motion.div
+              ref={cardRef}
+              onMouseMove={handleCardMove}
+              onMouseLeave={handleCardLeave}
+              initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
+              animate={
+                introDone || reduceMotion
+                  ? { opacity: 1, y: 0, scale: 1 }
+                  : { opacity: 0, y: 24, scale: 0.96 }
+              }
+              transition={{ duration: 0.8, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              style={
+                reduceMotion
+                  ? undefined
+                  : { rotateX, rotateY, transformStyle: 'preserve-3d' }
+              }
+              className="machined-panel relative overflow-hidden rounded-[12px] border border-[#FAF9F5]/16 bg-[#1C1B19]"
+            >
+              {!reduceMotion && (
+                <motion.div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-20"
+                  style={{ background: glareBg }}
+                />
+              )}
+
+              {/* Switcher Bar (Outside Image Frame) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FAF9F5]/10 bg-[#252420]/75 px-3.5 py-2.5">
+                <div className="flex items-center gap-1">
+                  {PREVIEW_SYSTEMS.map((sys, idx) => {
+                    const isSelected = idx === activeIndex;
+                    return (
+                      <button
+                        key={sys.id}
+                        type="button"
+                        onClick={() => setActiveIndex(idx)}
+                        className={`relative rounded-[6px] px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'text-[#141413] font-semibold'
+                            : 'text-[#B0AEA5] hover:text-[#FAF9F5]'
+                        }`}
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId="hero-preview-pill"
+                            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                            className="absolute inset-0 rounded-[6px] bg-[#D97757]"
+                          />
+                        )}
+                        <span className="relative z-10">{sys.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span className="hidden font-mono text-[11px] text-[#87857D] sm:inline">
+                  {activePreview.domain}
+                </span>
+              </div>
+
+              {/* Real Product Screenshot Surface */}
+              <a
+                href={activePreview.liveUrl || '#projects'}
+                target={activePreview.liveUrl ? '_blank' : undefined}
+                rel={activePreview.liveUrl ? 'noreferrer' : undefined}
+                data-cursor="view"
+                aria-label={
+                  activePreview.liveUrl
+                    ? `Visit ${activePreview.label} live at ${activePreview.domain}`
+                    : `Explore ${activePreview.label} case study`
+                }
+                className="block aspect-[16/10] w-full overflow-hidden bg-[#141413]"
+              >
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={activePreview.id}
+                    src={activePreview.image}
+                    alt={activePreview.alt}
+                    fetchPriority="high"
+                    decoding="async"
+                    initial={reduceMotion ? false : { opacity: 0, scale: 1.03 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reduceMotion ? undefined : { opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </AnimatePresence>
+              </a>
+
+              {/* 3D Depth Caption Footer */}
+              <div
+                style={reduceMotion ? undefined : { transform: 'translateZ(20px)' }}
+                className="flex items-center justify-between gap-4 border-t border-[#FAF9F5]/10 bg-[#1C1B19] px-4 py-3.5"
+              >
+                <div className="min-w-0">
+                  <div className="font-display truncate text-sm font-semibold text-[#FAF9F5]">
+                    {activePreview.label}
+                  </div>
+                  <div className="truncate font-mono text-xs text-[#B0AEA5]">
+                    {activePreview.subtitle}
+                  </div>
+                </div>
+
+                {activePreview.liveUrl ? (
+                  <a
+                    href={activePreview.liveUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border border-[#D97757]/55 bg-[#D97757]/14 px-3 py-1.5 font-mono text-xs font-medium text-[#FAF9F5] no-underline transition-colors hover:bg-[#D97757] hover:text-[#141413]"
+                  >
+                    <span>Launch live</span>
+                    <ArrowUpRight size={13} weight="bold" />
+                  </a>
+                ) : (
+                  <a
+                    href="#projects"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border border-[#FAF9F5]/16 bg-[#FAF9F5]/[0.04] px-3 py-1.5 font-mono text-xs text-[#FAF9F5] no-underline transition-colors hover:border-[#D97757] hover:text-[#D97757]"
+                  >
+                    <span>Inspect</span>
+                    <ArrowUpRight size={13} weight="bold" />
+                  </a>
+                )}
+              </div>
+            </motion.div>
+          </div>
         </div>
       </div>
-
-      {/* Floating accent */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.2 }}
-        style={{
-          position: 'absolute',
-          top: '-12px', right: '-12px',
-          background: 'var(--bg-card)',
-          border: '1px solid rgba(232,160,32,0.3)',
-          borderRadius: '10px',
-          padding: '0.5rem 0.8rem',
-          display: 'flex', alignItems: 'center', gap: '0.4rem',
-          fontFamily: 'var(--font-mono)', fontSize: '0.7rem',
-          color: 'var(--text-secondary)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-        }}
-      >
-        <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 6px rgba(34,197,94,0.8)' }} />
-        Building in public
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 1.4 }}
-        style={{
-          position: 'absolute',
-          bottom: '-12px', left: '-12px',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-strong)',
-          borderRadius: '10px',
-          padding: '0.5rem 0.8rem',
-          fontFamily: 'var(--font-mono)', fontSize: '0.7rem',
-          color: 'var(--accent)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-        }}
-      >
-        Academy of Technology, CSE 2028
-      </motion.div>
-    </motion.div>
+    </section>
   );
 }

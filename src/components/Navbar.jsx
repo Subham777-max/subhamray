@@ -1,399 +1,324 @@
-import { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { List, X, GithubLogo } from '@phosphor-icons/react';
+import { useState, useEffect } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useMotionValueEvent,
+  useReducedMotion,
+} from 'motion/react';
+import { GithubLogo, ArrowUpRight } from '@phosphor-icons/react';
+import MagneticButton from './MagneticButton';
 
 const NAV_LINKS = [
-  { href: '#about',      label: 'About' },
-  { href: '#skills',     label: 'Skills' },
-  { href: '#projects',   label: 'Projects' },
+  { href: '#projects', label: 'Work' },
+  { href: '#architecture', label: 'Systems' },
+  { href: '#skills', label: 'Stack' },
+  { href: '#process', label: 'Process' },
   { href: '#experience', label: 'Experience' },
-  { href: '#blog',       label: 'Blog' },
-  { href: '#contact',    label: 'Contact' },
+  { href: '#contact', label: 'Contact' },
 ];
 
-const AUTO_COLLAPSE_MS = 3500;
+export default function Navbar({ onOpenResume }) {
+  const [isFloating, setIsFloating] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
+  const [hoveredHref, setHoveredHref] = useState(null);
+  const reduceMotion = useReducedMotion();
 
-// Smooth spring — low stiffness, higher damping = no jerk
-const SPRING = { type: 'spring', stiffness: 140, damping: 26, mass: 1 };
+  const { scrollY, scrollYProgress } = useScroll();
 
-export default function Navbar() {
-  const [scrolled,      setScrolled]      = useState(false);
-  const [pastHero,      setPastHero]      = useState(false);
-  const [navExpanded,   setNavExpanded]   = useState(false);
-  const [mobileOpen,    setMobileOpen]    = useState(false);
-  const [activeSection, setActive]        = useState('');
-  const [isMobile,      setIsMobile]      = useState(false);
-  const collapseTimer = useRef(null);
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    const floating = latest > 36;
+    if (floating !== isFloating) setIsFloating(floating);
+
+    if (latest > 420 && latest > prev + 4) {
+      if (!isCompact) setIsCompact(true);
+    } else if (latest < prev - 4 || latest <= 180) {
+      if (isCompact) setIsCompact(false);
+    }
+  });
 
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth <= 900);
-    checkMobile();
-    window.addEventListener('resize', checkMobile, { passive: true });
-    return () => window.removeEventListener('resize', checkMobile);
+    const ids = NAV_LINKS.map((link) => link.href.slice(1));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0.05 }
+    );
+
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 40);
-      const hero = document.getElementById('home');
-      if (hero) setPastHero(hero.getBoundingClientRect().bottom < 0);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!pastHero) { setNavExpanded(false); clearTimeout(collapseTimer.current); }
-  }, [pastHero]);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [mobileOpen]);
-
-  useEffect(() => {
-    const ids = NAV_LINKS.map(l => l.href.slice(1));
-    const io = new IntersectionObserver(
-      entries => { const v = entries.filter(e => e.isIntersecting); if (v.length) setActive(v[0].target.id); },
-      { threshold: 0.3 }
-    );
-    ids.forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, []);
-
-  const handleCompactClick = () => {
-    clearTimeout(collapseTimer.current);
-    setNavExpanded(true);
-    collapseTimer.current = setTimeout(() => setNavExpanded(false), AUTO_COLLAPSE_MS);
-  };
-
-  const resetTimer = () => {
-    if (!navExpanded || !pastHero) return;
-    clearTimeout(collapseTimer.current);
-    collapseTimer.current = setTimeout(() => setNavExpanded(false), AUTO_COLLAPSE_MS);
-  };
-
-  const closeMobile = () => setMobileOpen(false);
-  const showFull = !pastHero || navExpanded || isMobile;
 
   return (
     <>
-      {/* ── Fixed header: right-aligned on desktop ── */}
-      <div
-        style={{
-          position: 'fixed', top: 0, left: 0, right: 0,
-          zIndex: 100,
-          paddingTop: '0.9rem',
-          paddingInline: '1.5rem',
-          display: 'flex',
-          justifyContent: 'flex-end',   // ← collapse to RIGHT
-          pointerEvents: 'none',
-        }}
-        className="nav-header"
-      >
-        {/* ── Pill container ── */}
-        <motion.div
+      <div className="pointer-events-none fixed top-0 left-0 right-0 z-[100] flex justify-center px-4 pt-3 sm:px-6">
+        <motion.header
           layout
-          onMouseEnter={resetTimer}
-          transition={{ layout: SPRING }}
-          style={{
-            pointerEvents: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            background: scrolled || pastHero
-              ? 'rgba(11,11,15,0.94)'
-              : 'rgba(11,11,15,0.78)',
-            backdropFilter: 'blur(22px)',
-            WebkitBackdropFilter: 'blur(22px)',
-            border: '1px solid rgba(255,255,255,0.07)',
-            borderRadius: '9999px',
-            boxShadow: scrolled || pastHero
-              ? '0 8px 40px rgba(0,0,0,0.55)'
-              : '0 4px 24px rgba(0,0,0,0.28)',
-            overflow: 'hidden',
-            /* wider pill — padding grows with content */
-            padding: showFull ? '0.45rem 0.5rem 0.45rem 1.1rem' : '0.45rem 0.9rem',
-            gap: '0.5rem',
-          }}
+          onMouseEnter={() => setIsCompact(false)}
+          animate={
+            reduceMotion
+              ? undefined
+              : {
+                  y: isCompact && !mobileOpen ? -4 : 0,
+                  scale: isCompact && !mobileOpen ? 0.985 : 1,
+                }
+          }
+          transition={{ type: 'spring', stiffness: 340, damping: 30 }}
+          className={`pointer-events-auto flex h-[58px] w-full items-center justify-between transition-[max-width,background-color,border-color,border-radius,box-shadow,padding] duration-300 ${
+            isFloating
+              ? 'max-w-[1000px] rounded-[12px] border border-[#FAF9F5]/14 bg-[#1C1B19]/88 px-3.5 shadow-[inset_0_1px_0_rgba(250,249,245,0.12),0_20px_50px_rgba(0,0,0,0.62)] backdrop-blur-2xl'
+              : 'max-w-[1380px] rounded-[6px] border border-transparent bg-transparent px-2'
+          }`}
         >
-          {/* Full content — fades as unit (no sequential wait) */}
-          <AnimatePresence initial={false}>
-            {showFull && (
-              <motion.div
-                key="full-bar"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25, ease: 'easeInOut' }}
-                style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}
-              >
-                {/* Logo */}
-                <a href="#home" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', flexShrink: 0 }}>
-                  <div style={{
-                    width: '28px', height: '28px', borderRadius: '50%',
-                    overflow: 'hidden', flexShrink: 0,
-                    border: '1.5px solid rgba(232,160,32,0.40)',
-                    background: '#1a1a20',
-                  }}>
-                    <img
-                      src="/logoo.jpg" alt="Subham Ray"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={e => {
-                        e.target.parentNode.innerHTML =
-                          '<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:800;font-size:0.6rem;color:#e8a020">SR</span>';
-                      }}
-                    />
-                  </div>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                    subham.dev
-                  </span>
-                </a>
-
-                {/* Nav links island */}
-                <nav
-                  aria-label="Primary navigation"
-                  className="desktop-nav"
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '0.05rem',
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: '9999px',
-                    padding: '0.28rem 0.45rem',
-                    marginInline:'2rem'
-                  }}
+          {/* Left: Scroll-Dial SR Mark + Identity */}
+          <div className="flex items-center gap-3">
+            <a
+              href="#home"
+              className="flex items-center gap-2.5 text-[#FAF9F5] no-underline transition-opacity hover:opacity-90"
+            >
+              <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#1C1B19]">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 36 36"
+                  className="absolute inset-0 h-full w-full -rotate-90"
                 >
-                  {NAV_LINKS.map(link => {
-                    const isActive = activeSection === link.href.slice(1);
-                    return (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        style={{
-                          padding: '0.32rem 0.9rem',    // wider than before
-                          borderRadius: '9999px',
-                          fontSize: '0.8rem',
-                          fontWeight: isActive ? 600 : 400,
-                          color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                          textDecoration: 'none',
-                          background: isActive ? 'rgba(232,160,32,0.12)' : 'transparent',
-                          border: isActive ? '1px solid rgba(232,160,32,0.22)' : '1px solid transparent',
-                          transition: 'all 0.18s ease',
-                          whiteSpace: 'nowrap',
-                        }}
-                        onMouseEnter={e => {
-                          if (!isActive) {
-                            e.currentTarget.style.color = 'var(--text-primary)';
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                          }
-                        }}
-                        onMouseLeave={e => {
-                          if (!isActive) {
-                            e.currentTarget.style.color = 'var(--text-secondary)';
-                            e.currentTarget.style.background = 'transparent';
-                          }
-                        }}
+                  <rect
+                    x="2"
+                    y="2"
+                    width="32"
+                    height="32"
+                    rx="6"
+                    fill="none"
+                    stroke="rgba(250, 249, 245, 0.14)"
+                    strokeWidth="1.5"
+                  />
+                  <motion.rect
+                    x="2"
+                    y="2"
+                    width="32"
+                    height="32"
+                    rx="6"
+                    fill="none"
+                    stroke="#D97757"
+                    strokeWidth="2"
+                    style={reduceMotion ? undefined : { pathLength: scrollYProgress }}
+                  />
+                </svg>
+                <span className="font-mono text-[11px] font-semibold text-[#D97757]">
+                  SR
+                </span>
+              </span>
+
+              <span className="font-display text-sm font-semibold tracking-tight whitespace-nowrap">
+                Subham Ray
+              </span>
+            </a>
+
+            {!isFloating && (
+              <a
+                href="#projects"
+                className="hidden items-center gap-1.5 rounded-[6px] border border-[#D97757]/30 bg-[#D97757]/10 px-2.5 py-1 font-mono text-[11px] font-medium text-[#D97757] no-underline transition-colors hover:bg-[#D97757]/18 xl:inline-flex"
+              >
+                <span>Founder @ HQ Connect</span>
+              </a>
+            )}
+          </div>
+
+          {/* Center: Dual layoutId Track with Kinetic Text-Roll */}
+          <nav
+            aria-label="Primary navigation"
+            onMouseLeave={() => setHoveredHref(null)}
+            className="hidden items-center gap-0.5 rounded-[6px] border border-[#FAF9F5]/[0.07] bg-[#141413]/70 p-1 lg:flex"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.href.slice(1);
+              const isHovered = hoveredHref === link.href;
+
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onMouseEnter={() => setHoveredHref(link.href)}
+                  className="group relative flex h-8 items-center rounded-[6px] px-3 text-xs font-medium whitespace-nowrap no-underline"
+                >
+                  {isHovered && (
+                    <motion.span
+                      layoutId="nav-hover-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-[6px] bg-[#FAF9F5]/[0.07]"
+                    />
+                  )}
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-[6px] border border-[#D97757]/45 bg-[#D97757]/14"
+                    />
+                  )}
+
+                  <span className="relative z-10 h-4 overflow-hidden leading-4">
+                    <span className="roll-link-track">
+                      <span
+                        className={`block h-4 leading-4 ${
+                          isActive ? 'text-[#FAF9F5]' : 'text-[#B0AEA5]'
+                        }`}
                       >
                         {link.label}
-                      </a>
-                    );
-                  })}
-                </nav>
+                      </span>
+                      <span className="block h-4 leading-4 text-[#D97757]" aria-hidden="true">
+                        {link.label}
+                      </span>
+                    </span>
+                  </span>
+                </a>
+              );
+            })}
+          </nav>
 
-                {/* GitHub + Hire Me */}
-                <div className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-                  <a
-                    href="https://github.com/Subham777-max"
-                    target="_blank" rel="noreferrer"
-                    aria-label="GitHub"
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      width: '32px', height: '32px', borderRadius: '50%',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      background: 'rgba(255,255,255,0.04)',
-                      color: 'var(--text-secondary)', transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(232,160,32,0.4)'; e.currentTarget.style.color = 'var(--accent)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'var(--text-secondary)'; }}
-                  >
-                    <GithubLogo size={15} />
-                  </a>
-                  <a
-                    href="#contact"
-                    style={{
-                      display: 'inline-flex', alignItems: 'center',
-                      padding: '0.42rem 1.15rem',
-                      background: 'var(--accent)', color: '#000',
-                      fontWeight: 700, fontSize: '0.8rem',
-                      borderRadius: '9999px', textDecoration: 'none',
-                      transition: 'all 0.2s ease', whiteSpace: 'nowrap',
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent-light)'; e.currentTarget.style.boxShadow = '0 0 20px rgba(232,160,32,0.35)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'var(--accent)'; e.currentTarget.style.boxShadow = 'none'; }}
-                  >
-                    Hire Me
-                  </a>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Right: Actions */}
+          <div className="hidden items-center gap-2 lg:flex">
+            <button
+              type="button"
+              onClick={onOpenResume}
+              className="rounded-[6px] px-3 py-1.5 text-xs font-medium text-[#B0AEA5] transition-colors hover:bg-[#FAF9F5]/[0.05] hover:text-[#FAF9F5] whitespace-nowrap cursor-pointer"
+            >
+              View resume
+            </button>
 
-          {/* Compact "Menu" button — shown when collapsed */}
-          <AnimatePresence initial={false}>
-            {!showFull && (
-              <motion.button
-                key="compact-btn"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.25, ease: 'easeInOut' }}
-                onClick={handleCompactClick}
-                className="desktop-nav"
-                aria-label="Expand navigation"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '0.45rem',
-                  background: 'none', border: 'none', cursor: 'pointer',
-                  color: 'var(--text-primary)',
-                  fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600,
-                  padding: '0.1rem 0.2rem',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <List size={16} />
-                Menu
-              </motion.button>
-            )}
-          </AnimatePresence>
+            <a
+              href="https://github.com/Subham777-max"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="GitHub profile"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#FAF9F5]/14 bg-[#141413] text-[#B0AEA5] transition-colors hover:border-[#D97757]/60 hover:text-[#FAF9F5]"
+            >
+              <GithubLogo size={16} />
+            </a>
 
-          {/* Mobile hamburger */}
+            <MagneticButton strength={0.2}>
+              <a href="#contact" className="btn-primary !py-2 !px-3.5 !text-xs">
+                <span>Start a conversation</span>
+              </a>
+            </MagneticButton>
+          </div>
+
+          {/* Mobile 2-Bar Morphing Toggle */}
           <button
-            onClick={() => setMobileOpen(true)}
-            className="mobile-toggle"
-            style={{
-              display: 'none',
-              alignItems: 'center', justifyContent: 'center',
-              width: '34px', height: '34px', borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.08)',
-              background: 'rgba(255,255,255,0.04)',
-              color: 'var(--text-primary)', cursor: 'pointer', flexShrink: 0,
-            }}
-            aria-label="Open navigation"
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="relative z-[190] inline-flex h-9 w-9 flex-col items-center justify-center gap-1.5 rounded-[6px] border border-[#FAF9F5]/16 bg-[#1C1B19] lg:hidden cursor-pointer"
           >
-            <List size={17} />
-          </button>
-        </motion.div>
-
-        {/* Auto-collapse progress bar */}
-        <AnimatePresence>
-          {pastHero && navExpanded && (
-            <motion.div
-              key="prog"
-              initial={{ scaleX: 1, opacity: 0.6 }}
-              animate={{ scaleX: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: AUTO_COLLAPSE_MS / 1000, ease: 'linear' }}
-              style={{
-                position: 'absolute', bottom: '-5px', right: '1.5rem',
-                width: '100px', height: '2px',
-                background: 'var(--accent)', borderRadius: '9999px',
-                transformOrigin: 'right',     // shrinks from right
-              }}
+            <motion.span
+              animate={mobileOpen ? { rotate: 45, y: 4 } : { rotate: 0, y: 0 }}
+              transition={{ duration: 0.22 }}
+              className="block h-[1.5px] w-4 bg-[#FAF9F5]"
             />
-          )}
-        </AnimatePresence>
+            <motion.span
+              animate={mobileOpen ? { rotate: -45, y: -3.5 } : { rotate: 0, y: 0 }}
+              transition={{ duration: 0.22 }}
+              className="block h-[1.5px] w-4 bg-[#D97757]"
+            />
+          </button>
+        </motion.header>
       </div>
 
-      {/* Mobile full-screen overlay */}
+      {/* Circular Clip-Path Mobile Curtain */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            key="mobile-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={closeMobile}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 200,
-              background: 'rgba(9,9,11,0.97)',
-              backdropFilter: 'blur(24px)',
-              display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center', gap: '2rem',
-            }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            initial={
+              reduceMotion
+                ? { opacity: 0 }
+                : { clipPath: 'circle(0% at calc(100% - 36px) 34px)' }
+            }
+            animate={
+              reduceMotion
+                ? { opacity: 1 }
+                : { clipPath: 'circle(150% at calc(100% - 36px) 34px)' }
+            }
+            exit={
+              reduceMotion
+                ? { opacity: 0 }
+                : { clipPath: 'circle(0% at calc(100% - 36px) 34px)' }
+            }
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed inset-0 z-[170] flex flex-col justify-between bg-[#141413] p-6 pt-20 lg:hidden"
           >
-            <button
-              onClick={e => { e.stopPropagation(); closeMobile(); }}
-              style={{
-                position: 'absolute', top: '1.5rem', right: '1.5rem', zIndex: 201,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                width: '42px', height: '42px', borderRadius: '50%',
-                border: '1px solid rgba(255,255,255,0.10)',
-                background: 'rgba(255,255,255,0.05)',
-                color: 'var(--text-primary)', cursor: 'pointer',
-              }}
-              aria-label="Close menu"
-            >
-              <X size={18} />
-            </button>
+            <nav className="flex flex-col gap-2 py-4">
+              {NAV_LINKS.map((link, index) => (
+                <motion.a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    delay: 0.08 + index * 0.045,
+                    duration: 0.35,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="font-display flex items-center justify-between border-b border-[#FAF9F5]/[0.08] py-3 text-2xl font-semibold tracking-tight text-[#FAF9F5] no-underline"
+                >
+                  <span>{link.label}</span>
+                  <ArrowUpRight size={18} className="text-[#D97757]" />
+                </motion.a>
+              ))}
+            </nav>
 
-            {NAV_LINKS.map((link, i) => (
-              <motion.a
-                key={link.href}
-                href={link.href}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.055, ease: [0.16, 1, 0.3, 1] }}
-                onClick={e => { e.stopPropagation(); closeMobile(); }}
-                style={{
-                  fontWeight: 700, fontSize: '2rem',
-                  color: activeSection === link.href.slice(1) ? 'var(--accent)' : 'var(--text-primary)',
-                  textDecoration: 'none', transition: 'color 0.2s ease',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent)'; }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.color = activeSection === link.href.slice(1) ? 'var(--accent)' : 'var(--text-primary)';
-                }}
+            <div className="flex flex-col gap-3 border-t border-[#FAF9F5]/10 pt-5">
+              <a
+                href="https://www.hqconnect.xyz/"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-[6px] border border-[#D97757]/35 bg-[#D97757]/10 px-4 py-3 text-sm font-medium text-[#FAF9F5] no-underline"
               >
-                {link.label}
-              </motion.a>
-            ))}
-
-            <motion.a
-              href="#contact"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: NAV_LINKS.length * 0.055 }}
-              onClick={e => { e.stopPropagation(); closeMobile(); }}
-              style={{
-                marginTop: '0.5rem', display: 'inline-flex', alignItems: 'center',
-                padding: '0.7rem 2.25rem',
-                background: 'var(--accent)', color: '#000',
-                fontWeight: 700, fontSize: '0.95rem',
-                borderRadius: '9999px', textDecoration: 'none',
-              }}
-            >
-              Hire Me
-            </motion.a>
+                <span>HQ Connect (Founder Live Product)</span>
+                <ArrowUpRight size={15} className="text-[#D97757]" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenResume();
+                }}
+                className="btn-secondary w-full"
+              >
+                View resume
+              </button>
+              <a
+                href="#contact"
+                onClick={() => setMobileOpen(false)}
+                className="btn-primary w-full"
+              >
+                Start a conversation
+              </a>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <style>{`
-        @media (max-width: 900px) {
-          .desktop-nav { display: none !important; }
-          .mobile-toggle { display: flex !important; }
-          /* On mobile the pill spans left→right like a topbar */
-          .nav-header {
-            justify-content: space-between !important;
-            padding-inline: 1rem !important;
-          }
-          .nav-header > div {
-            width: 100% !important;
-            justify-content: space-between !important;
-            padding: 0.4rem 0.4rem 0.4rem 0.9rem !important;
-          }
-        }
-      `}</style>
     </>
   );
 }

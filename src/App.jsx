@@ -1,226 +1,148 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import { motion, AnimatePresence, useScroll, useSpring } from 'motion/react';
-import { ArrowUp } from '@phosphor-icons/react';
+import { MotionConfig, AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import CustomCursor from './components/CustomCursor';
+import HandwritingIntro from './components/HandwritingIntro';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import About from './components/About';
-import Skills from './components/Skills';
-import Footer from './components/Footer';
+import KineticMarquee from './components/KineticMarquee';
+import Philosophy from './components/Philosophy';
+import ResumeModal from './components/ResumeModal';
 
 const Projects = lazy(() => import('./components/Projects'));
+const SystemArchitecture = lazy(() => import('./components/SystemArchitecture'));
+const Skills = lazy(() => import('./components/Skills'));
+const Process = lazy(() => import('./components/Process'));
 const Experience = lazy(() => import('./components/Experience'));
-const Journey = lazy(() => import('./components/Journey'));
-const Blog = lazy(() => import('./components/Blog'));
 const Contact = lazy(() => import('./components/Contact'));
+const Footer = lazy(() => import('./components/Footer'));
 
-// Loading screen
-function LoadingScreen({ onDone }) {
-  const [typed, setTyped] = useState("");
-  const [phase, setPhase] = useState(0); // 0: typing, 1: running, 2: done
+gsap.registerPlugin(ScrollTrigger);
 
-  useEffect(() => {
-    const cmd = "npm run dev";
-    let i = 0;
-    const typeInterval = setInterval(() => {
-      if (i <= cmd.length) {
-        setTyped(cmd.slice(0, i));
-        i++;
-      } else {
-        clearInterval(typeInterval);
-        setPhase(1);
-        setTimeout(() => {
-          setPhase(2);
-          setTimeout(onDone, 800); // Wait a bit before fading out
-        }, 850);
-      }
-    }, 90);
-
-    return () => clearInterval(typeInterval);
-  }, [onDone]);
-
-  return (
-    <motion.div
-      className="loading-screen"
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      style={{
-        display: 'flex', flexDirection: 'column',
-        justifyContent: 'center', alignItems: 'center',
-        background: 'var(--bg-base)',
-      }}
-    >
-      <div style={{ 
-        background: 'var(--bg-card)', border: '1px solid var(--border-strong)', 
-        borderRadius: '12px', padding: '1.5rem', width: '340px',
-        boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
-        fontFamily: 'var(--font-mono)'
-      }}>
-        {/* Terminal Header */}
-        <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem' }}>
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#ff5f57' }} />
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#febc2e' }} />
-          <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#28c840' }} />
-        </div>
-        
-        {/* Terminal Content */}
-        <div style={{ fontSize: '0.85rem', lineHeight: 1.6 }}>
-          <div style={{ color: 'var(--text-secondary)' }}>
-            <span style={{ color: '#28c840' }}>subham@portfolio</span>
-            <span style={{ color: 'var(--text-muted)' }}>:</span>
-            <span style={{ color: '#7dd3fc' }}>~/website</span>
-            <span style={{ color: 'var(--text-muted)' }}>$ </span>
-            <span style={{ color: 'var(--text-primary)' }}>{typed}</span>
-            {phase === 0 && (
-              <motion.span
-                animate={{ opacity: [1, 0] }}
-                transition={{ repeat: Infinity, duration: 0.8 }}
-                style={{ width: '8px', height: '15px', background: 'var(--text-primary)', display: 'inline-block', verticalAlign: 'middle', marginLeft: '6px' }}
-              />
-            )}
-          </div>
-          
-          {phase >= 1 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>
-              <div>{'>'} portfolio@1.0.0 dev</div>
-              <div>{'>'} vite</div>
-              <div style={{ marginTop: '0.75rem', color: '#28c840', fontWeight: 600 }}>
-                VITE v5.0.0 <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>ready in 245 ms</span>
-              </div>
-            </motion.div>
-          )}
-
-          {phase === 2 && (
-            <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} style={{ marginTop: '0.75rem' }}>
-              <div style={{ color: '#7dd3fc' }}>  ➜  Local:   <span style={{ color: 'var(--text-primary)' }}>http://localhost:5173/</span></div>
-              <div style={{ color: 'var(--accent)', marginTop: '0.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <div style={{ width: '6px', height: '6px', background: 'var(--accent)', borderRadius: '50%', animation: 'pulse-green 1.5s infinite' }} />
-                Launching...
-              </div>
-            </motion.div>
-          )}
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
-// Scroll progress bar
 function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 200, damping: 40 });
+  const scaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 36, restDelta: 0.001 });
+
   return (
     <motion.div
-      className="scroll-progress"
+      aria-hidden="true"
+      className="fixed top-0 left-0 right-0 z-[150] h-[2px] origin-left bg-[#D97757]"
       style={{ scaleX }}
     />
   );
 }
 
-// Back to top
-function BackToTop() {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 400);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  return (
-    <AnimatePresence>
-      {visible && (
-        <motion.button
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 10 }}
-          className="back-to-top"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="Back to top"
-        >
-          <ArrowUp size={16} />
-        </motion.button>
-      )}
-    </AnimatePresence>
-  );
-}
-
 export default function App() {
-  const [loaded, setLoaded] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
 
   useEffect(() => {
-    // Initialize premium smooth scrolling (Lenis)
+    document.body.style.overflow = introDone ? '' : 'hidden';
+    if (window.__lenis) {
+      if (introDone) {
+        window.__lenis.start();
+        requestAnimationFrame(() => ScrollTrigger.refresh());
+      } else {
+        window.__lenis.stop();
+      }
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [introDone]);
+
+  useEffect(() => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      ScrollTrigger.refresh();
+      return;
+    }
+
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 2,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.8,
     });
 
-    // Request animation frame loop
-    let rafId;
-    function raf(time) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
+    window.__lenis = lenis;
+    lenis.stop();
+    lenis.on('scroll', ScrollTrigger.update);
 
-    // Event delegation for anchor links to ensure dynamically added links work
-    const handleAnchorClick = (e) => {
-      const link = e.target.closest('a[href^="#"]');
-      if (link) {
-        const targetId = link.getAttribute('href');
-        if (targetId && targetId !== '#') {
-          const targetElement = document.querySelector(targetId);
-          if (targetElement) {
-            e.preventDefault();
-            lenis.scrollTo(targetElement, { offset: -80 }); // offset for navbar
-          }
-        }
+    const tick = (time) => {
+      lenis.raf(time * 1000);
+    };
+
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+
+    const handleAnchorClick = (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link) return;
+      const targetId = link.getAttribute('href');
+      if (!targetId || targetId === '#') return;
+      const targetElement = document.querySelector(targetId);
+      if (targetElement) {
+        event.preventDefault();
+        lenis.scrollTo(targetElement, { offset: -68 });
       }
     };
+
     document.addEventListener('click', handleAnchorClick);
 
     return () => {
       document.removeEventListener('click', handleAnchorClick);
-      cancelAnimationFrame(rafId);
+      gsap.ticker.remove(tick);
       lenis.destroy();
+      if (window.__lenis === lenis) {
+        delete window.__lenis;
+      }
     };
   }, []);
 
   return (
-    <>
-      <AnimatePresence>
-        {!loaded && <LoadingScreen onDone={() => setLoaded(true)} />}
-      </AnimatePresence>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#141413] text-[#FAF9F5]">
+        <AnimatePresence>
+          {!introDone && (
+            <HandwritingIntro
+              penSpeed="normal"
+              inkColor="blue"
+              penSize="medium"
+              showPen={true}
+              onComplete={() => setIntroDone(true)}
+            />
+          )}
+        </AnimatePresence>
 
-      <div className="mesh-bg" aria-hidden="true" />
-      <div className="grain" aria-hidden="true" />
-      <ScrollProgressBar />
+        <div className="studio-grain" aria-hidden="true" />
+        <CustomCursor />
+        <ScrollProgressBar />
+        <Navbar onOpenResume={() => setResumeOpen(true)} />
 
-      {/* Render immediately to allow browser preload scanner to fetch assets in parallel */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: loaded ? 1 : 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Navbar />
         <main>
-          <Hero />
-          <About />
-          <Skills />
+          <Hero introDone={introDone} />
+          <KineticMarquee />
+          <Philosophy onOpenResume={() => setResumeOpen(true)} />
           <Suspense fallback={null}>
             <Projects />
+            <SystemArchitecture />
+            <Skills />
+            <Process />
             <Experience />
-            <Journey />
-            <Blog />
             <Contact />
           </Suspense>
         </main>
-        <Footer />
-      </motion.div>
 
-      <BackToTop />
-    </>
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
+
+        <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
+      </div>
+    </MotionConfig>
   );
 }

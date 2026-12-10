@@ -1,231 +1,202 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useRef } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowUpRight } from '@phosphor-icons/react';
 
-const SKILL_CATEGORIES = [
+const STACK_DOMAINS = [
+  {
+    id: 'ai',
+    title: 'Applied AI & LLM Orchestration',
+    description:
+      'Production RAG retrieval, deterministic schema enforcement, and multi-model tool calling.',
+    span: 'sm:col-span-2',
+    surfaceClass:
+      'bg-[radial-gradient(ellipse_at_top_right,rgba(217,119,87,0.14),rgba(28,27,25,1)_68%)] border-[#FAF9F5]/16',
+    items: [
+      { name: 'LangChain', slug: 'langchain', role: 'Agent & chain orchestration' },
+      { name: 'Mistral AI', slug: 'mistralai', role: 'Intent & schema extraction' },
+      { name: 'Google Gemini', slug: 'googlegemini', role: 'Multi-modal inference' },
+      { name: 'Pinecone', slug: null, role: 'Tenant vector indexing' },
+      { name: 'Zod', slug: 'zod', role: 'Strict LLM JSON contracts' },
+      { name: 'Tavily API', slug: null, role: 'Real-time search grounding' },
+    ],
+  },
   {
     id: 'frontend',
-    label: 'Frontend',
-    skills: [
-      { name: 'React.js', level: 85 },
-      { name: 'JavaScript (ES6+)', level: 88 },
-      { name: 'TypeScript', level: 70 },
-      { name: 'HTML5 / CSS3', level: 90 },
-      { name: 'Tailwind CSS', level: 80 },
-      { name: 'ReduxToolkit', level: 78 },
+    title: 'Frontend Engineering',
+    description:
+      'Component systems engineered for predictable state, code-split bundles, and smooth motion.',
+    span: '',
+    surfaceClass: 'bg-[#1C1B19] border-[#FAF9F5]/12',
+    items: [
+      { name: 'React 19', slug: 'react', role: 'UI architecture' },
+      { name: 'TypeScript', slug: 'typescript', role: 'Type-safe interfaces' },
+      { name: 'Tailwind CSS', slug: 'tailwindcss', role: 'Design tokens & layout' },
+      { name: 'TanStack Query', slug: 'reactquery', role: 'Cache & server state' },
+      { name: 'Redux Toolkit', slug: 'redux', role: 'Complex client state' },
     ],
   },
   {
     id: 'backend',
-    label: 'Backend',
-    skills: [
-      { name: 'Node.js', level: 78 },
-      { name: 'Express.js', level: 78 },
-      { name: 'REST APIs', level: 80 },
-      { name: 'JWT Auth', level: 72 },
-      { name: 'MongoDB', level: 74 },
+    title: 'Backend & Real-Time Systems',
+    description:
+      'Scalable REST APIs, multi-tenant data isolation, and low-latency bidirectional transport.',
+    span: '',
+    surfaceClass: 'bg-[#1C1B19] border-[#FAF9F5]/12',
+    items: [
+      { name: 'Node.js', slug: 'nodedotjs', role: 'Server runtime' },
+      { name: 'Express.js', slug: 'express', role: 'API routing & middleware' },
+      { name: 'Socket.IO', slug: 'socketdotio', role: 'Streaming WebSockets' },
+      { name: 'MongoDB', slug: 'mongodb', role: 'Document & tenant storage' },
+      { name: 'JWT Auth', slug: 'jsonwebtokens', role: 'HTTP-only session security' },
     ],
   },
   {
-    id: 'devops',
-    label: 'DevOps',
-    skills: [
-      { name: 'Docker', level: 65 },
-      { name: 'Kubernetes', level: 55 },
-      { name: 'Git / GitHub', level: 85 },
-      { name: 'Linux', level: 68 },
-    ],
-  },
-  {
-    id: 'ai',
-    label: 'AI / LLM',
-    skills: [
-      { name: 'LangChain', level: 60 },
-      { name: 'Prompt Engineering', level: 68 },
-      { name: 'LLM APIs', level: 65 },
-      { name: 'AI Automation', level: 58 },
-    ],
-  },
-  {
-    id: 'tools',
-    label: 'Tools',
-    skills: [
-      { name: 'VS Code', level: 92 },
-      { name: 'Postman', level: 80 },
-      { name: 'Figma', level: 40 },
-      { name: 'Vite / npm', level: 82 },
+    id: 'infra',
+    title: 'Cloud & Container Infrastructure',
+    description:
+      'Reproducible builds, container orchestration, and automated deployment pipelines.',
+    span: 'sm:col-span-2',
+    surfaceClass: 'studio-grid bg-[#1C1B19] border-[#FAF9F5]/16',
+    items: [
+      { name: 'Docker', slug: 'docker', role: 'Containerized services' },
+      { name: 'Kubernetes', slug: 'kubernetes', role: 'Workload orchestration' },
+      { name: 'Linux', slug: 'linux', role: 'Production environments' },
+      { name: 'Git & GitHub', slug: 'git', role: 'Version control & CI' },
+      { name: 'Vercel', slug: 'vercel', role: 'Edge deployments' },
     ],
   },
 ];
 
-// slug = exact simple-icons identifier (visit simpleicons.org to verify)
-const ALL_TECH_ICONS = [
-  { name: 'React',       slug: 'react',         color: '#61DAFB' },
-  { name: 'Node.js',     slug: 'nodedotjs',     color: '#68A063' },
-  { name: 'TypeScript',  slug: 'typescript',    color: '#3178C6' },
-  { name: 'Docker',      slug: 'docker',        color: '#2496ED' },
-  { name: 'MongoDB',     slug: 'mongodb',       color: '#47A248' },
-  { name: 'Kubernetes',  slug: 'kubernetes',    color: '#326CE5' },
-  { name: 'LangChain',   slug: 'langchain',     color: '#00b09b' },
-  { name: 'Tailwind',    slug: 'tailwindcss',   color: '#06B6D4' },
-  { name: 'Express',     slug: 'express',       color: '#aaa' },
-  { name: 'Git',         slug: 'git',           color: '#F05032' },
-  { name: 'Vercel',      slug: 'vercel',        color: '#fff' },
-  { name: 'Redux',       slug: 'redux',         color: '#764ABC' },
-];
+function TechLogo({ name, slug }) {
+  if (!slug) {
+    return (
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border border-[#D97757]/40 bg-[#D97757]/12 font-mono text-[10px] font-semibold text-[#D97757]">
+        {name.slice(0, 2).toUpperCase()}
+      </span>
+    );
+  }
 
-function SkillBar({ name, level, delay }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      style={{ marginBottom: '1rem' }}
-    >
-      <div style={{
-        display: 'flex', justifyContent: 'space-between',
-        marginBottom: '0.4rem',
-      }}>
-        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{name}</span>
-        <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
-          {level}%
-        </span>
-      </div>
-      <div className="skill-bar-track">
-        <motion.div
-          className="skill-bar-fill"
-          initial={{ scaleX: 0 }}
-          whileInView={{ scaleX: level / 100 }}
-          viewport={{ once: true }}
-          transition={{ delay: delay + 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        />
-      </div>
-    </motion.div>
+    <img
+      src={`https://cdn.simpleicons.org/${slug}/FAF9F5`}
+      alt=""
+      aria-hidden="true"
+      width="16"
+      height="16"
+      loading="lazy"
+      className="h-4 w-4 shrink-0 opacity-85"
+      onError={(event) => {
+        event.currentTarget.style.display = 'none';
+      }}
+    />
   );
 }
 
+/**
+ * Multi-card cursor-tracking radial spotlight bento (Animation Handbook Famous Effect).
+ * Updates CSS custom properties directly via rAF so React never re-renders on pointer move.
+ */
 export default function Skills() {
-  const [active, setActive] = useState('frontend');
-  const category = SKILL_CATEGORIES.find(c => c.id === active);
+  const gridRef = useRef(null);
+  const rafRef = useRef(null);
+  const reduceMotion = useReducedMotion();
+
+  const handlePointerMove = (event) => {
+    if (reduceMotion || !gridRef.current) return;
+    const { clientX, clientY } = event;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+    rafRef.current = requestAnimationFrame(() => {
+      if (!gridRef.current) return;
+      const tiles = gridRef.current.querySelectorAll('.spotlight-tile');
+      tiles.forEach((tile) => {
+        const rect = tile.getBoundingClientRect();
+        tile.style.setProperty('--spot-x', `${clientX - rect.left}px`);
+        tile.style.setProperty('--spot-y', `${clientY - rect.top}px`);
+      });
+    });
+  };
 
   return (
-    <section id="skills" className="section-pad" style={{ background: 'var(--bg-elevated)' }}>
-      <div className="container-max">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          style={{ marginBottom: '3rem' }}
-        >
-          <h2 className="section-heading" style={{ marginBottom: '0.75rem' }}>Skills</h2>
-          <p className="section-sub">Technologies I use to bring ideas to life.</p>
-        </motion.div>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1.5fr',
-          gap: '3rem',
-          alignItems: 'start',
-        }}>
-          {/* Left: Category tabs + bars */}
-          <div>
-            {/* Tabs */}
-            <div style={{
-              display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '2rem',
-            }}>
-              {SKILL_CATEGORIES.map(cat => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActive(cat.id)}
-                  style={{
-                    padding: '0.4rem 1rem',
-                    borderRadius: 'var(--radius-pill)',
-                    border: `1px solid ${active === cat.id ? 'var(--accent)' : 'var(--border)'}`,
-                    background: active === cat.id ? 'var(--accent-dim)' : 'transparent',
-                    color: active === cat.id ? 'var(--accent)' : 'var(--text-muted)',
-                    fontSize: '0.8rem',
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Skill bars */}
-            <div>
-              {category.skills.map((skill, i) => (
-                <SkillBar key={skill.name} {...skill} delay={i * 0.08} />
-              ))}
-            </div>
+    <section
+      id="skills"
+      className="border-b border-[#FAF9F5]/[0.08] bg-[#141413] py-20 lg:py-28"
+    >
+      <div className="mx-auto max-w-[1380px] px-6">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
+          {/* Sticky Left Column */}
+          <div className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
+            <h2 className="font-display mb-4 text-3xl font-bold tracking-[-0.03em] text-[#FAF9F5] sm:text-4xl">
+              Production Stack
+            </h2>
+            <p className="mb-6 max-w-[36ch] text-base leading-relaxed text-[#B0AEA5]">
+              Technologies chosen for end-to-end type safety, deterministic AI execution,
+              and portable container deployments across cloud environments.
+            </p>
+            <a
+              href="https://github.com/Subham777-max"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary !py-2.5 !px-4 !text-xs"
+            >
+              <span>Explore repositories</span>
+              <ArrowUpRight size={14} weight="bold" />
+            </a>
           </div>
 
-          {/* Right: Tech icon grid */}
-          <div>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: '0.75rem',
-            }}>
-              {ALL_TECH_ICONS.map((tech, i) => (
-                <motion.div
-                  key={tech.name}
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.05, duration: 0.4 }}
-                  whileHover={{ scale: 1.05, borderColor: 'rgba(232,160,32,0.4)' }}
-                  className="card"
-                  style={{
-                    padding: '1rem 0.75rem',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    cursor: 'default',
-                  }}
-                >
-                  {/* Icon from simple-icons CDN */}
-                  <img
-                    src={`https://cdn.simpleicons.org/${tech.slug}`}
-                    alt={tech.name}
-                    width="24"
-                    height="24"
-                    style={{ filter: 'brightness(0) invert(1)', opacity: 0.7 }}
-                    onError={e => {
-                      e.target.style.display = 'none';
-                      e.target.nextSibling.style.display = 'block';
-                    }}
-                  />
-                  <div style={{ display: 'none', fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--accent)', fontWeight: 700 }}>
-                    {tech.name.slice(0, 2).toUpperCase()}
+          {/* Right Bento Matrix */}
+          <div
+            ref={gridRef}
+            onMouseMove={handlePointerMove}
+            className="spotlight-group grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8"
+          >
+            {STACK_DOMAINS.map((domain, index) => (
+              <motion.div
+                key={domain.id}
+                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{
+                  duration: 0.5,
+                  delay: index * 0.06,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className={`spotlight-tile machined-panel rounded-[12px] border p-6 lg:p-7 ${domain.span} ${domain.surfaceClass}`}
+              >
+                <div className="relative z-10">
+                  <div className="mb-5">
+                    <h3 className="font-display mb-1.5 text-xl font-semibold tracking-tight text-[#FAF9F5]">
+                      {domain.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-[#B0AEA5]">
+                      {domain.description}
+                    </p>
                   </div>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', textAlign: 'center' }}>
-                    {tech.name}
-                  </span>
-                </motion.div>
-              ))}
-            </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {domain.items.map((item) => (
+                      <div
+                        key={item.name}
+                        className="flex items-center gap-3 rounded-[6px] border border-[#FAF9F5]/[0.09] bg-[#141413]/85 px-3.5 py-2.5 transition-colors hover:border-[#D97757]/55"
+                      >
+                        <TechLogo name={item.name} slug={item.slug} />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-[#FAF9F5]">
+                            {item.name}
+                          </div>
+                          <div className="truncate font-mono text-[11px] text-[#87857D]">
+                            {item.role}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </div>
-
-      <style>{`
-        @media (max-width: 768px) {
-          #skills .container-max > div:last-child > div {
-            grid-template-columns: 1fr !important;
-            gap: 2rem !important;
-          }
-          #skills .container-max > div:last-child {
-            grid-template-columns: 1fr !important;
-            gap: 2rem !important;
-          }
-        }
-      `}</style>
     </section>
   );
 }
